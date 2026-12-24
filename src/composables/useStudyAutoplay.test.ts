@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { autoplayItems } from './useStudyAutoplay';
+import { describe, it, expect, vi } from 'vitest';
+import { effectScope, nextTick } from 'vue';
+import { autoplayItems, useStudyAutoplay } from './useStudyAutoplay';
+import { useVocabulary } from './useVocabulary';
 import { createMockWord } from '../test-utils/fixtures';
 
 const card = createMockWord({
@@ -31,5 +33,26 @@ describe('autoplayItems', () => {
   it('falls back to the display text without german_audio and skips a missing example', () => {
     const bare = createMockWord({ german: 'der Vertrag', german_audio: '', example: '' });
     expect(autoplayItems(bare, 'UA_TO_DE', true)).toEqual([{ text: 'der Vertrag', lang: 'de-DE' }]);
+  });
+});
+
+describe('useStudyAutoplay', () => {
+  it('reads the next card after "again", although the position stays the same', async () => {
+    const vocab = useVocabulary();
+    vocab.vocabulary.value = ['eins', 'zwei', 'drei'].map((german) =>
+      createMockWord({ id: german, german, german_audio: german })
+    );
+    vocab.isStudyMode.value = true;
+    vocab.isAutoplay.value = true;
+    await nextTick();
+    const playAudio = vi.fn();
+    const scope = effectScope();
+    scope.run(() => useStudyAutoplay({ playAudio, playSequence: vi.fn() }));
+
+    vocab.updateSRS('again'); // swiped without flipping
+    await nextTick();
+    expect(vocab.currentStudyIndex.value).toBe(0);
+    expect(playAudio).toHaveBeenCalledExactlyOnceWith('zwei', 'de-DE');
+    scope.stop();
   });
 });

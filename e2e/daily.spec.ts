@@ -34,3 +34,24 @@ test('"Study all" switches to every card and back', async ({ page }) => {
   await page.getByRole('button', { name: 'Back to today' }).click();
   await expect(page.getByText('1 of 10')).toBeVisible();
 });
+
+test('"Again" brings the card back after four others', async ({ page }) => {
+  await page.goto('./#study');
+  const front = page.locator('.card-face-front h2');
+  await expect(front).toBeVisible();
+  const grade = async (key: string) => {
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: /AGAIN/ })).toBeVisible();
+    await page.keyboard.press(key);
+  };
+
+  const first = (await front.textContent())!;
+  await grade('1');
+  await expect(page.getByText('1 of 10')).toBeVisible(); // not done with it yet
+  for (let i = 0; i < 4; i++) {
+    await expect(front).not.toHaveText(first);
+    await grade('3');
+  }
+  await expect(front).toHaveText(first);
+  await expect(page.getByText('5 of 10')).toBeVisible();
+});

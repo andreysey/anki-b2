@@ -33,10 +33,10 @@ export function useStudyAutoplay(speech: {
     useVocabulary();
 
   watch(
-    [currentStudyIndex, isFlipped, isStudyMode, isAutoplay],
-    ([index, flipped, studying, on]) => {
+    // The card itself too: after "again" the next one appears at the same index
+    [() => studyList.value[currentStudyIndex.value], isFlipped, isStudyMode, isAutoplay] as const,
+    ([card, flipped, studying, on]) => {
       if (!studying || !on) return;
-      const card = studyList.value[index];
       if (!card) return;
 
       const items = autoplayItems(card, studyDirection.value, flipped);

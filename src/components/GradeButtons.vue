@@ -19,7 +19,8 @@ const GRADES: Grade[] = [
   {
     rating: 'again',
     label: 'AGAIN',
-    title: 'Again: reset card to level 0 (Shortcut: Key 1 or Swipe Left)',
+    title:
+      'Again: reset card to level 0 and repeat it after a few cards (Shortcut: Key 1 or Swipe Left)',
     key: 1,
     swipe: '←',
     tone: 'bg-red-50 hover:bg-red-100/80 dark:bg-red-500/15 dark:hover:bg-red-500/25 border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400'
@@ -27,7 +28,7 @@ const GRADES: Grade[] = [
   {
     rating: 'hard',
     label: 'HARD',
-    title: 'Hard: repeat with same interval (Shortcut: Key 2)',
+    title: 'Hard: same interval again; new cards come again later today (Shortcut: Key 2)',
     key: 2,
     tone: 'bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400'
   },

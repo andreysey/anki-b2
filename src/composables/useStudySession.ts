@@ -8,6 +8,7 @@ import {
   buildDailySession,
   compareStudyCards,
   NEW_CARDS_PER_DAY,
+  repeatAfter,
   toLocalDateString,
   type Rating
 } from '../utils/srs';
@@ -22,8 +23,11 @@ const isFlipped = ref(false);
 const studyDirection = ref<StudyDirection>('DE_TO_UA');
 const isAutoplay = ref<boolean>(safeStorage.getItem<boolean>(STORAGE_KEYS.AUTOPLAY, false));
 const isShuffled = ref(false);
-/** Shuffled order as card keys, so it survives cards leaving the list */
-const shuffledKeys = ref<string[]>([]);
+/**
+ * Order of the session as card keys, once it differs from the default: shuffled, or with cards
+ * moved back by "again". Keys rather than indices, so it survives cards leaving the list.
+ */
+const customOrder = ref<string[] | null>(null);
 
 watch(isAutoplay, (on) => safeStorage.setItem(STORAGE_KEYS.AUTOPLAY, on));
 
@@ -31,7 +35,7 @@ watch(isAutoplay, (on) => safeStorage.setItem(STORAGE_KEYS.AUTOPLAY, on));
 const { search, levelFilter, themaFilter, filteredVocabulary } = useFilters();
 watch([search, levelFilter, themaFilter], () => {
   isShuffled.value = false;
-  shuffledKeys.value = [];
+  customOrder.value = null;
 });
 
 const { srsData, masteredIds, recordReview, toggleMasteredKey } = useProgress();
@@ -140,8 +144,8 @@ const baseStudyList = computed(() =>
 
 const studyList = computed(() => {
   const list = baseStudyList.value;
-  if (!isShuffled.value) return list;
-  const rank = new Map(shuffledKeys.value.map((key, i) => [key, i]));
+  if (!customOrder.value) return list;
+  const rank = new Map(customOrder.value.map((key, i) => [key, i]));
   const rankOf = (item: Word) => rank.get(getItemKey(item)) ?? rank.size; // new cards go last
   return [...list].sort((x, y) => rankOf(x) - rankOf(y));
 });
@@ -163,7 +167,16 @@ const prevCard = () => {
 /** Past the last card: the session is finished ("Done for today"). */
 const isSessionDone = computed(() => currentStudyIndex.value >= studyList.value.length);
 
-/** Grade the current card; good/easy move on, again/hard show it again from the front. */
+/** Moves the current card back by `gap` cards (or to the end); the next one takes its place. */
+const repeatLater = (gap: number) => {
+  const keys = studyList.value.map(getItemKey);
+  const [current] = keys.splice(currentStudyIndex.value, 1);
+  if (current === undefined) return;
+  keys.splice(currentStudyIndex.value + gap, 0, current);
+  customOrder.value = keys;
+};
+
+/** Grade the current card and go on; cards not known yet come again later in this session. */
 const updateSRS = (rating: Rating) => {
   const item = studyList.value[currentStudyIndex.value];
   if (!item) return;
@@ -175,12 +188,10 @@ const updateSRS = (rating: Rating) => {
     saveDaily();
   }
   recordReview(key, rating);
-  if (rating === 'good' || rating === 'easy') {
-    isFlipped.value = false;
-    currentStudyIndex.value++; // may step past the end: session done
-  } else {
-    isFlipped.value = false;
-  }
+  isFlipped.value = false;
+  const gap = repeatAfter(rating, srsData.value[key]?.level ?? 0);
+  if (gap) repeatLater(gap);
+  else currentStudyIndex.value++; // may step past the end: session done
 };
 
 /** "+10 more new": extends today's session with new cards. */
@@ -199,6 +210,7 @@ const setSessionMode = (mode: SessionMode) => {
 
 // A rebuilt session starts from its first card
 watch([dailySession, sessionMode], () => {
+  if (!isShuffled.value) customOrder.value = null;
   currentStudyIndex.value = 0;
   isFlipped.value = false;
 });
@@ -236,9 +248,9 @@ const shuffleCards = () => {
       // i and j are always within bounds (Fisher–Yates)
       [keys[i], keys[j]] = [keys[j]!, keys[i]!];
     }
-    shuffledKeys.value = keys;
+    customOrder.value = keys;
   } else {
-    shuffledKeys.value = [];
+    customOrder.value = null;
   }
   currentStudyIndex.value = 0;
   isFlipped.value = false;

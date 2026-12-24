@@ -49,6 +49,17 @@ export const reviewCard = (
   lastReview: now
 });
 
+/**
+ * After how many other cards a card just graded comes again in the same session; 0 = not today.
+ * "Hard" repeats the interval of the current level. Level 0 has none, and moving on would make it
+ * the same as "good", so there the card comes again today.
+ */
+export const repeatAfter = (rating: Rating, newLevel: number): number => {
+  if (rating === 'again') return 4;
+  if (rating === 'hard' && newLevel === 0) return 8;
+  return 0;
+};
+
 /** Due cards first (lowest level first), then by earliest due date. */
 export const compareStudyCards = (
   a: Word,

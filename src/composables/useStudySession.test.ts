@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { nextTick } from 'vue';
 import type { Word } from '../types';
-import { buildDailySession, NEW_CARDS_PER_DAY } from '../utils/srs';
+import { buildDailySession, NEW_CARDS_PER_DAY, type Rating } from '../utils/srs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const word = (id: string): Word => ({
@@ -53,15 +53,53 @@ describe('daily study session', () => {
     expect(vocab.studyList.value).toHaveLength(NEW_CARDS_PER_DAY); // the session did not reshape
   });
 
-  it('"again" keeps the card in the session; grading never skips one', async () => {
-    const vocab = await setup(deck(3));
-    const shown: string[] = [];
-    for (const rating of ['again', 'good', 'good', 'good'] as const) {
-      shown.push(vocab.studyList.value[vocab.currentStudyIndex.value]!.id!);
-      vocab.updateSRS(rating);
+  /** Grades with the given ratings, then "good" until done; returns the cards shown. */
+  const play = (vocab: Awaited<ReturnType<typeof setup>>, ratings: Rating[]) => {
+    const cards: string[] = [];
+    for (let i = 0; !vocab.isSessionDone.value && i < 50; i++) {
+      cards.push(vocab.studyList.value[vocab.currentStudyIndex.value]!.id!);
+      vocab.updateSRS(ratings[i] ?? 'good');
     }
-    expect(shown).toEqual(['w0', 'w0', 'w1', 'w2']);
-    expect(vocab.isSessionDone.value).toBe(true);
+    return cards;
+  };
+
+  it.each([
+    ['"again" repeats the card after four others', 7, ['again'], '0 1 2 3 4 0 5 6'],
+    ['"hard" on a new card repeats it after eight others', 10, ['hard'], '0 1 2 3 4 5 6 7 8 0 9'],
+    ['fewer cards left: at the end', 3, ['again'], '0 1 2 0'],
+    ['the only card left comes right again', 2, ['good', 'again', 'again'], '0 1 1 1'],
+    ['two cards in a row', 7, ['again', 'again'], '0 1 2 3 4 0 1 5 6']
+  ] as [string, number, Rating[], string][])('%s', async (_name, size, ratings, expected) => {
+    const vocab = await setup(deck(size));
+    expect(play(vocab, ratings).join(' ').replaceAll('w', '')).toBe(expected);
+  });
+
+  it('"hard" on a known card goes on and repeats the same interval', async () => {
+    const lastReview = Date.now() - 4 * DAY;
+    localStorage.setItem('anki_srs_v2', JSON.stringify({ w0: { level: 2, lastReview } }));
+    const vocab = await setup(deck(3));
+    expect(play(vocab, ['hard'])).toEqual(['w0', 'w1', 'w2']);
+    expect(vocab.srsData.value.w0!.level).toBe(2);
+    expect(vocab.srsData.value.w0!.lastReview).toBeGreaterThan(lastReview);
+  });
+
+  it('"again" works in a shuffled session and in "study all"', async () => {
+    const vocab = await setup(deck(12));
+    vocab.setSessionMode('all');
+    await nextTick();
+    vocab.shuffleCards();
+    const order = vocab.studyList.value.map((w) => w.id);
+    const cards = play(vocab, ['again']);
+    expect(cards).toEqual([...order.slice(0, 5), order[0], ...order.slice(5)]);
+  });
+
+  it('a card graded "again" is still due after a reload', async () => {
+    let vocab = await setup(deck(3));
+    vocab.updateSRS('again');
+    (await import('./useProgress')).flushPendingSRS();
+    vi.resetModules();
+    vocab = await setup(deck(3));
+    expect(vocab.studyList.value.map((w) => w.id)).toContain('w0');
   });
 
   it('"+10 more new" extends today with the next new cards', async () => {
