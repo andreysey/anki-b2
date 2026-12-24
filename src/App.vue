@@ -20,6 +20,7 @@ import {
 } from './composables/useAppLifecycle';
 import { Loader2, AlertTriangle } from '@lucide/vue';
 
+import UpdateBanner from './components/UpdateBanner.vue';
 import AppHero from './components/AppHero.vue';
 import AppHeader from './components/AppHeader.vue';
 import FilterBar from './components/FilterBar.vue';
@@ -135,6 +136,7 @@ onUnmounted(() => {
 
 <template>
   <Toaster v-if="isToasterMounted" position="top-right" rich-colors close-button />
+  <UpdateBanner />
   <AISettingsDialog v-if="isSettingsOpen" />
 
   <!-- macOS Ambient Desktop Wallpaper Canvas -->

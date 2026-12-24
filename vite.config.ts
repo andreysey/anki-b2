@@ -72,7 +72,8 @@ export default defineConfig({
       }
     },
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the user accepts it (see useAppUpdate.ts)
+      registerType: 'prompt',
       injectRegister: 'script-defer',
       // Icons are already precached by globPatterns below
       includeManifestIcons: false,
