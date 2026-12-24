@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/andreysey/anki-b2/compare/v1.66.1...v1.67.0) (2026-12-24)
+
+
+### Features
+
+* **ai:** short list of recommended local models with "Show all" ([5e8ee5b](https://github.com/andreysey/anki-b2/commit/5e8ee5bd89a1293e042fef350866f5484d890bbb))
+
 ## [1.66.1](https://github.com/andreysey/anki-b2/compare/v1.66.0...v1.66.1) (2026-12-24)
 
 
