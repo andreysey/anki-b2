@@ -1,3 +1,10 @@
+# [1.70.0](https://github.com/andreysey/anki-b2/compare/v1.69.3...v1.70.0) (2026-12-24)
+
+
+### Features
+
+* **study:** "again" and "hard" repeat cards at a useful time ([8ab18a9](https://github.com/andreysey/anki-b2/commit/8ab18a9aa43c95522c256dc731febd05c20155aa))
+
 ## [1.69.3](https://github.com/andreysey/anki-b2/compare/v1.69.2...v1.69.3) (2026-12-24)
 
 
