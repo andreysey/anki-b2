@@ -12,9 +12,10 @@ updates:
       prefix-development: chore
       include: scope
     ignore:
-      # vue-tsc doesn't support TypeScript 7 yet
+      # Pinned to typescript-native-bridge (TypeScript 7 behind the TypeScript 6 API), because
+      # vue-tsc and typescript-eslint can't use TypeScript 7 directly yet. Update by hand.
       - dependency-name: typescript
-        update-types: [version-update:semver-major]
+      - dependency-name: typescript-native-bridge
       # Keep in line with the Node major we run (26, see .nvmrc)
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]

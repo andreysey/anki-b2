@@ -53,7 +53,9 @@
 - Node.js 26 LTS; `.nvmrc` is the single source of truth (CI reads it via `node-version-file`).
 - Scripts in `scripts/` run with plain `node` (native type stripping, no tsx). Relative imports
   use the real `.ts` extension, and `erasableSyntaxOnly` forbids enums/namespaces/parameter properties.
-- TypeScript stays on 6.x until `vue-tsc` supports TypeScript 7 (Dependabot ignores the major).
+- `typescript` is an alias for `typescript-native-bridge`: TypeScript 7 behind the TypeScript 6 API,
+  because `vue-tsc` and `typescript-eslint` can't use 7 directly yet. Pin an exact version and update
+  it by hand (Dependabot ignores it). To go back: `"typescript": "^6.0.3"` and drop the override.
 
 ## Generator & Data Changes
 - After changing `scripts/utils.ts`, `verb-lexicon.ts` or other generator code, run
