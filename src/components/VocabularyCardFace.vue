@@ -44,9 +44,13 @@ const handleAiActive = (active: boolean) => {
           isAiContentActive ? 'h-107.5 sm:h-125' : scrollPanelHeight || 'h-62.5 sm:h-70'
         ]"
       >
+        <!-- The wide back face puts audio beside the word, so the AI Coach fits without scrolling -->
         <!-- German Primary View -->
         <template v-if="showGerman">
-          <div class="flex flex-col items-center justify-center gap-4 py-4 @sm:py-6 my-auto">
+          <div
+            class="flex flex-col items-center justify-center gap-4 py-4 @sm:py-6 my-auto"
+            :class="showExample && '@2xl:flex-row @2xl:py-3'"
+          >
             <h2
               class="text-2xl @xs:text-3xl font-extrabold text-center tracking-tight text-slate-900 dark:text-white leading-snug select-text text-balance"
               v-html="sanitizeHtml(word.german)"
@@ -66,8 +70,14 @@ const handleAiActive = (active: boolean) => {
 
         <!-- Translation Primary View (EN with audio first, UA below) -->
         <template v-else>
-          <div class="flex flex-col items-center justify-center gap-3 py-4 @sm:py-6 my-auto">
-            <div class="flex flex-col items-center gap-2">
+          <div
+            class="flex flex-col items-center justify-center gap-3 py-4 @sm:py-6 my-auto"
+            :class="showExample && '@2xl:py-3'"
+          >
+            <div
+              class="flex flex-col items-center gap-2"
+              :class="showExample && '@2xl:flex-row @2xl:gap-3'"
+            >
               <h2
                 class="text-2xl @xs:text-3xl font-extrabold text-center tracking-tight text-slate-900 dark:text-white leading-snug select-text text-balance"
               >

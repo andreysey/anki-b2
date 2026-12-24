@@ -54,7 +54,7 @@ const position = computed(() => Math.min(props.currentStudyIndex + 1, props.voca
 
 <template>
   <div
-    class="flex flex-col items-center self-center gap-4 max-w-145 lg:has-[.ai-expanded]:max-w-205 w-full px-1 sm:px-0 py-0 transition-[max-width] duration-500 animate-in fade-in"
+    class="flex flex-col items-center self-center gap-4 max-w-145 lg:max-w-205 w-full px-1 sm:px-0 py-0 animate-in fade-in"
   >
     <h1 class="sr-only">Study mode</h1>
     <StudyControls
