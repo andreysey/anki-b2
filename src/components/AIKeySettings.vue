@@ -98,8 +98,7 @@ const handleRemove = () => {
           Under <em>Application restrictions</em> choose <strong>Websites</strong> and add
           <code
             class="break-all bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded font-mono text-[10px]"
-            >{{ siteReferrer }}</code
-          >.
+            >{{ siteReferrer }}</code>.
         </li>
       </ol>
     </details>
