@@ -1,3 +1,10 @@
+## [1.69.1](https://github.com/andreysey/anki-b2/compare/v1.69.0...v1.69.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **progress:** don't lose reviews when the app is open in several tabs ([eaf1a71](https://github.com/andreysey/anki-b2/commit/eaf1a7101d1807ab3d5e53896017909c2f44a515))
+
 # [1.69.0](https://github.com/andreysey/anki-b2/compare/v1.68.0...v1.69.0) (2026-12-24)
 
 
