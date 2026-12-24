@@ -22,7 +22,8 @@ const isFlipped = ref(false);
 const studyDirection = ref<StudyDirection>('DE_TO_UA');
 const isAutoplay = ref<boolean>(safeStorage.getItem<boolean>(STORAGE_KEYS.AUTOPLAY, false));
 const isShuffled = ref(false);
-const shuffledIndices = ref<number[]>([]);
+/** Shuffled order as card keys, so it survives cards leaving the list */
+const shuffledKeys = ref<string[]>([]);
 
 watch(isAutoplay, (on) => safeStorage.setItem(STORAGE_KEYS.AUTOPLAY, on));
 
@@ -30,7 +31,7 @@ watch(isAutoplay, (on) => safeStorage.setItem(STORAGE_KEYS.AUTOPLAY, on));
 const { search, levelFilter, themaFilter, filteredVocabulary } = useFilters();
 watch([search, levelFilter, themaFilter], () => {
   isShuffled.value = false;
-  shuffledIndices.value = [];
+  shuffledKeys.value = [];
 });
 
 const { srsData, masteredIds, recordReview, toggleMasteredKey } = useProgress();
@@ -139,10 +140,10 @@ const baseStudyList = computed(() =>
 
 const studyList = computed(() => {
   const list = baseStudyList.value;
-  if (isShuffled.value && shuffledIndices.value.length === list.length) {
-    return shuffledIndices.value.flatMap((idx) => list[idx] ?? []);
-  }
-  return list;
+  if (!isShuffled.value) return list;
+  const rank = new Map(shuffledKeys.value.map((key, i) => [key, i]));
+  const rankOf = (item: Word) => rank.get(getItemKey(item)) ?? rank.size; // new cards go last
+  return [...list].sort((x, y) => rankOf(x) - rankOf(y));
 });
 
 const nextCard = () => {
@@ -208,25 +209,36 @@ watch(isStudyMode, (studying) => {
 });
 
 const toggleMastered = (item: Word) => {
-  toggleMasteredKey(getItemKey(item));
-  // Mastering removes the card from the list; keep the index inside it
-  if (isStudyMode.value && currentStudyIndex.value >= studyList.value.length) {
-    currentStudyIndex.value = Math.max(0, studyList.value.length - 1);
-  }
+  const key = getItemKey(item);
+  const list = studyList.value;
+  const index = currentStudyIndex.value;
+  const current = list[index];
+  const isCurrent = !!current && getItemKey(current) === key;
+  // Mastering removes the card and may reorder the rest, so find the card to show by its key:
+  // the next one when the current card was mastered, otherwise the same one
+  const target = isCurrent ? list[index + 1] : current;
+  toggleMasteredKey(key);
+
+  const next = studyList.value;
+  if (isCurrent && next.some((card) => getItemKey(card) === key)) return; // still in the list
+  if (isCurrent) isFlipped.value = false; // don't reveal the next card's answer
+  const targetIndex = target ? next.findIndex((c) => getItemKey(c) === getItemKey(target)) : -1;
+  // No card left to show: past the end, which means "session done"
+  currentStudyIndex.value = targetIndex >= 0 ? targetIndex : next.length;
 };
 
 const shuffleCards = () => {
   isShuffled.value = !isShuffled.value;
   if (isShuffled.value) {
-    const indices = Array.from({ length: baseStudyList.value.length }, (_, i) => i);
-    for (let i = indices.length - 1; i > 0; i--) {
+    const keys = baseStudyList.value.map(getItemKey);
+    for (let i = keys.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       // i and j are always within bounds (Fisher–Yates)
-      [indices[i], indices[j]] = [indices[j]!, indices[i]!];
+      [keys[i], keys[j]] = [keys[j]!, keys[i]!];
     }
-    shuffledIndices.value = indices;
+    shuffledKeys.value = keys;
   } else {
-    shuffledIndices.value = [];
+    shuffledKeys.value = [];
   }
   currentStudyIndex.value = 0;
   isFlipped.value = false;

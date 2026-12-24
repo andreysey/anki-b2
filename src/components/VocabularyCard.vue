@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import type { Word, StudyDirection } from '../types';
 import VocabularyCardFace from './VocabularyCardFace.vue';
+import { isKeyboardFocusedControl } from '../utils/keyboard';
 
 const props = defineProps<{
   word: Word;
@@ -128,6 +129,7 @@ const handleKeyDown = (event: KeyboardEvent) => {
   ) {
     return;
   }
+  if (isKeyboardFocusedControl(target)) return; // a button on the card, e.g. audio
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     triggerHaptic();

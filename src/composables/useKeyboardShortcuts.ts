@@ -1,4 +1,5 @@
 import type { Ref } from 'vue';
+import { isInDialog, isKeyboardFocusedControl } from '../utils/keyboard';
 
 export interface KeyboardShortcutHandlers {
   isStudyMode: Ref<boolean>;
@@ -25,7 +26,11 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
       return;
     }
 
+    // Don't grade or flip the card behind an open dialog
+    if (isInDialog(e.target)) return;
+
     if (e.code === 'Space') {
+      if (isKeyboardFocusedControl(e.target)) return; // presses that button
       e.preventDefault();
       handlers.onFlip();
     } else if (e.code === 'ArrowRight') {

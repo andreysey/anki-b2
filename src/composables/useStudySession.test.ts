@@ -117,4 +117,55 @@ describe('daily study session', () => {
     await nextTick();
     expect(vocab.studyList.value).toHaveLength(25);
   });
+
+  const shown = (vocab: Awaited<ReturnType<typeof setup>>) =>
+    vocab.studyList.value[vocab.currentStudyIndex.value]?.id;
+
+  it('mastering a flipped card shows the next one from the front', async () => {
+    const vocab = await setup(deck(3));
+    vocab.isFlipped.value = true;
+    vocab.toggleMastered(vocab.studyList.value[0]!);
+    expect(shown(vocab)).toBe('w1');
+    expect(vocab.isFlipped.value).toBe(false);
+  });
+
+  it('mastering the last card finishes the session', async () => {
+    const vocab = await setup(deck(3));
+    vocab.updateSRS('good');
+    vocab.updateSRS('good');
+    vocab.toggleMastered(vocab.studyList.value[2]!);
+    expect(vocab.isSessionDone.value).toBe(true);
+  });
+
+  it('mastering another word keeps the current card and its side', async () => {
+    const vocab = await setup(deck(4));
+    vocab.nextCard();
+    vocab.nextCard();
+    vocab.isFlipped.value = true;
+    vocab.toggleMastered(vocab.studyList.value[0]!);
+    expect(shown(vocab)).toBe('w2');
+    expect(vocab.isFlipped.value).toBe(true);
+  });
+
+  it.each(['daily', 'all'] as const)(
+    'mastering a card never skips or repeats others (%s, shuffled and not)',
+    async (mode) => {
+      for (const shuffle of [false, true]) {
+        localStorage.clear();
+        vi.resetModules();
+        const vocab = await setup(deck(9));
+        vocab.setSessionMode(mode);
+        await nextTick();
+        if (shuffle) vocab.shuffleCards();
+        const seen: string[] = [];
+        for (let i = 0; i < 9; i++) {
+          seen.push(shown(vocab)!);
+          if (i % 3 === 1)
+            vocab.toggleMastered(vocab.studyList.value[vocab.currentStudyIndex.value]!);
+          else vocab.updateSRS('good');
+        }
+        expect(new Set(seen).size).toBe(9);
+      }
+    }
+  );
 });

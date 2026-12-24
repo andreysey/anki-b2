@@ -30,3 +30,42 @@ test('Space flips the card after switching tabs', async ({ page }) => {
   await expectSpaceFlips(page, true);
   await expectSpaceFlips(page, false);
 });
+
+test('Space presses a button reached with the keyboard instead of flipping the card', async ({
+  page
+}) => {
+  await page.goto('./#study');
+  await expect(flashcard(page)).toBeVisible();
+  const studyAll = page.getByRole('button', { name: 'Study all' });
+  await flashcard(page).focus();
+  for (let i = 0; i < 10; i++) {
+    if (await studyAll.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press('Shift+Tab');
+  }
+  await expect(studyAll).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('All cards')).toBeVisible();
+  await expect(gradeButtons(page)).toBeHidden();
+});
+
+test('Space still flips the card after clicking a button with the mouse', async ({ page }) => {
+  await page.goto('./#study');
+  await expect(flashcard(page)).toBeVisible();
+  await page.getByRole('button', { name: /Shuffle/ }).click();
+  await page.keyboard.press('Space');
+  await expect(gradeButtons(page)).toBeVisible();
+});
+
+test('number keys do not grade the card behind the AI settings', async ({ page }) => {
+  await page.goto('./#study');
+  await flashcard(page).focus();
+  await page.keyboard.press('Space');
+  await page.locator('.card-face-back').getByTitle('AI Settings').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Save' }).focus();
+  await page.keyboard.press('3');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('1 of 10')).toBeVisible();
+  await expect(gradeButtons(page)).toBeVisible();
+});
