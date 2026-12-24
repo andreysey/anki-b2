@@ -1,5 +1,6 @@
-// Spaced-repetition scheduling (Leitner boxes 0–5). Pure functions, no Vue or storage,
-// so the algorithm can be tested — or replaced (e.g. by FSRS) — in one place.
+// Spaced-repetition scheduling with FSRS-6, the algorithm Anki offers. Pure functions, no Vue or
+// storage, so the algorithm can be tested (or replaced) in one place.
+import { FSRS6Model, FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
 import type { Word, SRSState } from '../types';
 import { getItemKey } from './words';
 
@@ -7,17 +8,61 @@ export type Rating = 'again' | 'hard' | 'good' | 'easy';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const SRS_INTERVALS_MS: Readonly<Record<number, number>> = {
-  0: 0, // Immediately due
-  1: 1 * DAY_MS,
-  2: 3 * DAY_MS,
-  3: 7 * DAY_MS,
-  4: 14 * DAY_MS,
-  5: 30 * DAY_MS
-};
+/**
+ * Shortest interval of each level in days. Levels only group cards (dashboard, study order);
+ * for cards last graded before FSRS they are also the interval itself.
+ */
+export const LEVEL_DAYS = [0, 1, 3, 7, 14, 30] as const;
 const MAX_LEVEL = 5;
-const MAX_SRS_INTERVAL_MS = 30 * DAY_MS;
+/** FSRS soon plans years ahead; half a year keeps every word in sight before an exam. */
+export const MAX_INTERVAL_DAYS = 180;
 
+const model = FSRS6Model.create({
+  config: { weights: [...FSRS6_DEFAULT_WEIGHTS], enableShortTerm: true, numRelearningSteps: 0 }
+});
+/** Interval at which this share of cards should still be remembered */
+const TARGET_RETENTION = 0.9;
+const GRADES: Readonly<Record<Rating, 1 | 2 | 3 | 4>> = { again: 1, hard: 2, good: 3, easy: 4 };
+
+interface Memory {
+  /** Days until the chance of remembering drops to 90% */
+  stability: number;
+  /** 1 (easy) to 10 (hard) */
+  difficulty: number;
+}
+
+const LEGACY_DIFFICULTY = 5;
+
+/** What FSRS knows about a card; null for a new one. */
+const memoryOf = (srs: SRSState | undefined): Memory | null => {
+  if (!srs) return null;
+  if (srs.stability && srs.difficulty) {
+    return { stability: srs.stability, difficulty: srs.difficulty };
+  }
+  // Graded before FSRS: its old interval is the best estimate of how well it is known
+  const days = LEVEL_DAYS[Math.min(MAX_LEVEL, Math.floor(srs.level))];
+  return days ? { stability: days, difficulty: LEGACY_DIFFICULTY } : null;
+};
+
+const intervalDays = (memory: Memory): number =>
+  Math.min(MAX_INTERVAL_DAYS, model.nextInterval(memory, TARGET_RETENTION));
+
+const levelOf = (days: number): number => LEVEL_DAYS.filter((min) => days >= min).length - 1;
+
+/** Days between two moments by the calendar: an evening and the next morning are one day apart. */
+const calendarDaysBetween = (from: number, to: number): number => {
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((midnight(to) - midnight(from)) / DAY_MS));
+};
+
+/** Start of the day `days` after `time`; by the calendar, so clock changes don't matter. */
+const startOfDayAfter = (time: number, days: number): number => {
+  const date = new Date(time);
+  date.setDate(date.getDate() + days);
+  return date.setHours(0, 0, 0, 0);
+};
+
+/** Cards are due from the start of a day, whatever time they were last graded. */
 export const getCardDueDate = (srs?: SRSState): number => {
   if (
     !srs ||
@@ -26,33 +71,50 @@ export const getCardDueDate = (srs?: SRSState): number => {
     !Number.isFinite(srs.lastReview) ||
     srs.lastReview <= 0
   ) {
-    return 0; // New or reset cards are due immediately
+    return 0; // New cards and those not known yet are due immediately
   }
-  const safeLevel = Math.min(MAX_LEVEL, Math.max(1, Math.floor(srs.level)));
-  return srs.lastReview + (SRS_INTERVALS_MS[safeLevel] ?? MAX_SRS_INTERVAL_MS);
+  const memory = memoryOf(srs);
+  return memory ? startOfDayAfter(srs.lastReview, intervalDays(memory)) : 0;
 };
 
-const LEVEL_TRANSITIONS: Readonly<Record<Rating, (level: number) => number>> = {
-  again: () => 0,
-  hard: (level) => Math.max(0, level),
-  good: (level) => Math.min(MAX_LEVEL, level + 1),
-  easy: (level) => Math.min(MAX_LEVEL, level + 2)
-};
+const round = (n: number) => Math.round(n * 10_000) / 10_000;
 
 /** New state after reviewing a card. */
 export const reviewCard = (
   current: SRSState | undefined,
   rating: Rating,
   now: number
-): SRSState => ({
-  level: LEVEL_TRANSITIONS[rating](current?.level ?? 0),
-  lastReview: now
-});
+): SRSState => {
+  const memory = model.step({
+    memoryState: memoryOf(current),
+    rating: GRADES[rating],
+    elapsedDays: current ? calendarDaysBetween(current.lastReview, now) : 0
+  });
+  // Level 0: not known yet, comes again today ("hard" only while the card is being learned)
+  const isLearning = rating === 'again' || (rating === 'hard' && !current?.level);
+  return {
+    level: isLearning ? 0 : levelOf(intervalDays(memory)),
+    lastReview: now,
+    stability: round(memory.stability),
+    difficulty: round(memory.difficulty)
+  };
+};
+
+/** Days until the card comes back for each grade; 0 = again today. */
+export const previewIntervals = (
+  current: SRSState | undefined,
+  now: number
+): Record<Rating, number> => {
+  const days = (rating: Rating) => {
+    const next = reviewCard(current, rating, now);
+    return next.level ? calendarDaysBetween(now, getCardDueDate(next)) : 0;
+  };
+  return { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') };
+};
 
 /**
  * After how many other cards a card just graded comes again in the same session; 0 = not today.
- * "Hard" repeats the interval of the current level. Level 0 has none, and moving on would make it
- * the same as "good", so there the card comes again today.
+ * "Hard" on a card not known yet (level 0) means it needs another try today.
  */
 export const repeatAfter = (rating: Rating, newLevel: number): number => {
   if (rating === 'again') return 4;

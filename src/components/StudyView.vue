@@ -9,6 +9,7 @@ import type { SessionMode } from '../composables/useStudySession';
 import { ChevronLeft, ChevronRight, Check } from '@lucide/vue';
 import { computed } from 'vue';
 import type { Word, StudyDirection, SelectOption } from '../types';
+import type { Rating } from '../utils/srs';
 
 const props = defineProps<{
   vocabulary: Word[];
@@ -29,6 +30,8 @@ const props = defineProps<{
   newPerDay?: number;
   streak?: number;
   isSessionDone?: boolean;
+  /** Days until the card comes back for each grade; 0 = again today */
+  gradeIntervals?: Record<Rating, number>;
 }>();
 
 const emit = defineEmits<{
@@ -36,7 +39,7 @@ const emit = defineEmits<{
   (e: 'update:isAutoplay', value: boolean): void;
   (e: 'shuffle'): void;
   (e: 'flip'): void;
-  (e: 'update-srs', rating: 'again' | 'hard' | 'good' | 'easy'): void;
+  (e: 'update-srs', rating: Rating): void;
   (e: 'prev'): void;
   (e: 'next'): void;
   (e: 'toggle-mastered', word: Word): void;
@@ -126,7 +129,11 @@ const position = computed(() => Math.min(props.currentStudyIndex + 1, props.voca
       />
     </div>
 
-    <GradeButtons v-if="isFlipped && currentCard" @grade="emit('update-srs', $event)" />
+    <GradeButtons
+      v-if="isFlipped && currentCard"
+      :intervals="gradeIntervals"
+      @grade="emit('update-srs', $event)"
+    />
 
     <!-- Navigation Bar -->
     <div v-if="vocabulary.length" class="flex items-center gap-2.5 w-full">

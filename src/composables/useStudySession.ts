@@ -8,6 +8,7 @@ import {
   buildDailySession,
   compareStudyCards,
   NEW_CARDS_PER_DAY,
+  previewIntervals,
   repeatAfter,
   toLocalDateString,
   type Rating
@@ -194,6 +195,14 @@ const updateSRS = (rating: Rating) => {
   else currentStudyIndex.value++; // may step past the end: session done
 };
 
+/** Days until the current card comes back for each grade, shown on the buttons. */
+const gradeIntervals = computed(() => {
+  const item = studyList.value[currentStudyIndex.value];
+  return item && isFlipped.value
+    ? previewIntervals(srsData.value[getItemKey(item)], Date.now())
+    : undefined;
+});
+
 /** "+10 more new": extends today's session with new cards. */
 const addNewCards = (count = NEW_CARDS_PER_DAY) => {
   rolloverDay();
@@ -268,6 +277,7 @@ export function useStudySession() {
     sessionMode,
     dailySession,
     isSessionDone,
+    gradeIntervals,
     addNewCards,
     setSessionMode,
     updateSRS,

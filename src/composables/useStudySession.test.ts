@@ -74,12 +74,19 @@ describe('daily study session', () => {
     expect(play(vocab, ratings).join(' ').replaceAll('w', '')).toBe(expected);
   });
 
-  it('"hard" on a known card goes on and repeats the same interval', async () => {
+  it('shows the intervals for the current card once it is flipped', async () => {
+    const vocab = await setup(deck(3));
+    expect(vocab.gradeIntervals.value).toBeUndefined();
+    vocab.isFlipped.value = true;
+    expect(vocab.gradeIntervals.value).toEqual({ again: 0, hard: 0, good: 2, easy: 8 });
+  });
+
+  it('"hard" on a known card goes on, with a longer interval than before', async () => {
     const lastReview = Date.now() - 4 * DAY;
     localStorage.setItem('anki_srs_v2', JSON.stringify({ w0: { level: 2, lastReview } }));
     const vocab = await setup(deck(3));
     expect(play(vocab, ['hard'])).toEqual(['w0', 'w1', 'w2']);
-    expect(vocab.srsData.value.w0!.level).toBe(2);
+    expect(vocab.srsData.value.w0!.level).toBe(3); // was 3 days, now over a week
     expect(vocab.srsData.value.w0!.lastReview).toBeGreaterThan(lastReview);
   });
 

@@ -8,7 +8,7 @@ import { useFilters } from './useFilters';
 import { useProgress } from './useProgress';
 import { useStudySession } from './useStudySession';
 
-export { SRS_INTERVALS_MS, getCardDueDate, compareStudyCards } from '../utils/srs';
+export { LEVEL_DAYS, getCardDueDate, compareStudyCards } from '../utils/srs';
 export {
   getItemKey,
   normalizeGermanText,

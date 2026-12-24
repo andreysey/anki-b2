@@ -149,6 +149,25 @@ describe('unreadable saved progress', () => {
     expect(Object.getPrototypeOf(result.srsData)).toBe(Object.prototype);
   });
 
+  it('keeps valid FSRS values and drops broken ones, but not the card', () => {
+    const base = { level: 2, lastReview: 10 };
+    const good = { ...base, stability: 4.2, difficulty: 5.1 };
+    expect(migrateProgressKeys([], { [CURRENT]: good })).toMatchObject({
+      srsData: { [CURRENT]: good },
+      changed: false
+    });
+    for (const bad of [
+      { stability: -1 },
+      { stability: 'x' },
+      { difficulty: 99 },
+      { difficulty: null }
+    ]) {
+      const result = migrateProgressKeys([], { [CURRENT]: { ...good, ...bad } });
+      expect(result).toMatchObject({ srsData: { [CURRENT]: base }, changed: true });
+      expect(result.srsData[CURRENT]).toEqual(base);
+    }
+  });
+
   it('clamps out-of-range levels', () => {
     expect(migrateProgressKeys([], { [CURRENT]: { level: 99, lastReview: -5 } }).srsData).toEqual({
       [CURRENT]: { level: 5, lastReview: 0 }

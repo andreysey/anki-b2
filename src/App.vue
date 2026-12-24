@@ -75,6 +75,7 @@ const {
   sessionMode,
   dailySession,
   isSessionDone,
+  gradeIntervals,
   addNewCards,
   setSessionMode
 } = useVocabulary();
@@ -237,6 +238,7 @@ onUnmounted(() => {
           :new-per-day="NEW_CARDS_PER_DAY"
           :streak="studyStreak.streak"
           :is-session-done="isSessionDone"
+          :grade-intervals="gradeIntervals"
           @add-new="addNewCards()"
           @set-session-mode="setSessionMode"
           @shuffle="shuffleCards"

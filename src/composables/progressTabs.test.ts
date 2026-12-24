@@ -45,7 +45,7 @@ describe('progress with several tabs open', () => {
     newTab.flush();
 
     oldTab.flush();
-    expect(read(STORAGE_KEYS.SRS_DATA)['a-1']).toEqual({ level: 2, lastReview: NOW + 1000 });
+    expect(read(STORAGE_KEYS.SRS_DATA)['a-1']).toMatchObject({ lastReview: NOW + 1000 });
   });
 
   it('keeps words mastered in another tab, and un-mastering stays possible', async () => {

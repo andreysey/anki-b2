@@ -1,5 +1,6 @@
 import type { SRSState } from '../types';
 import { markBackupDone } from './dataSafety';
+import { toSrsState } from './progressKeys';
 
 export interface BackupData {
   version: number;
@@ -83,18 +84,8 @@ export function parseAndValidateBackup(rawJson: string): {
       if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
         continue;
       }
-      if (
-        val &&
-        typeof val === 'object' &&
-        Number.isFinite((val as SRSState).level) &&
-        Number.isFinite((val as SRSState).lastReview)
-      ) {
-        const srs = val as SRSState;
-        validSRS[key] = {
-          level: Math.min(5, Math.max(0, Math.floor(srs.level))),
-          lastReview: Math.max(0, Math.floor(srs.lastReview))
-        };
-      }
+      const state = toSrsState(val);
+      if (state) validSRS[key] = state;
     }
 
     return {

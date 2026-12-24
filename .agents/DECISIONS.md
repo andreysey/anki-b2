@@ -151,3 +151,22 @@ colour or any markup in the generator would have silently orphaned everyone's pr
 - `progressKeys.test.ts` checks that every card in `data.json` maps from its old key to its current
   one and that keys are unique; `e2e/migration.spec.ts` checks it in a real browser.
 - Never put markup back into keys. Renaming a word's German text needs its own migration.
+
+## ADR-008: FSRS-6 Scheduling on Top of the Old Levels
+
+### Context
+Fixed Leitner steps (1, 3, 7, 14, 30 days) ignored how hard a word is for the learner.
+
+### Decision
+- `src/utils/srs.ts` uses the FSRS-6 model of `ts-fsrs` (only `ts-fsrs/models/fsrs-6`) with its default
+  weights, 90% target retention and at most 180 days. It needs two values per card, `stability` and
+  `difficulty`, next to `level` and `lastReview`.
+- `level` stays: 0 = not known yet (comes again today), 1–5 group cards by interval for the dashboard
+  and the study order.
+- Cards are due from local midnight of their day, not at the hour they were last graded.
+- Cards without FSRS values use the old interval of their level, so nothing needs migrating: due
+  days stay as they were until the next review.
+
+### Rationale & Consequences
+- Older app versions, open tabs and backups still work; an older version only drops the two values.
+- No review log is kept, so weights can't be trained on the user's own history yet.

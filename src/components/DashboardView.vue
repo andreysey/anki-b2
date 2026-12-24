@@ -7,7 +7,7 @@ import { getThemaLabel } from '../utils/thema';
 import { getItemKey } from '../composables/useVocabulary';
 import DashboardThemaBreakdown from './DashboardThemaBreakdown.vue';
 import DashboardSummaryCards from './DashboardSummaryCards.vue';
-import DashboardLeitnerBoxes from './DashboardLeitnerBoxes.vue';
+import DashboardMemoryStrength from './DashboardMemoryStrength.vue';
 import DashboardBackupSync from './DashboardBackupSync.vue';
 
 const props = withDefaults(
@@ -37,7 +37,7 @@ const aggregatedMetrics = computed(() => {
     B2: { total: 0, mastered: 0 }
   };
 
-  const leitnerCounts = {
+  const levelCounts = {
     box0: 0,
     box1: 0,
     box2: 0,
@@ -66,23 +66,23 @@ const aggregatedMetrics = computed(() => {
       if (isMastered) levels['B2'].mastered++;
     }
 
-    // Leitner boxes
+    // Memory strength (see LEVEL_DAYS in srs.ts)
     if (isMastered) {
-      leitnerCounts.box5++;
+      levelCounts.box5++;
     } else {
       const srs = props.srsData[key];
       if (!srs || srs.level === 0) {
-        leitnerCounts.box0++;
+        levelCounts.box0++;
       } else if (srs.level === 1) {
-        leitnerCounts.box1++;
+        levelCounts.box1++;
       } else if (srs.level === 2) {
-        leitnerCounts.box2++;
+        levelCounts.box2++;
       } else if (srs.level === 3) {
-        leitnerCounts.box3++;
+        levelCounts.box3++;
       } else if (srs.level === 4) {
-        leitnerCounts.box4++;
+        levelCounts.box4++;
       } else {
-        leitnerCounts.box5++;
+        levelCounts.box5++;
       }
     }
 
@@ -100,7 +100,7 @@ const aggregatedMetrics = computed(() => {
 
   return {
     levels,
-    leitnerCounts,
+    levelCounts,
     themaMap,
     masteredCount
   };
@@ -121,41 +121,41 @@ const levelStats = computed(() => {
   });
 });
 
-// Detailed Leitner Box 0-5 Breakdown
-const leitnerBoxes = computed(() => {
-  const { leitnerCounts } = aggregatedMetrics.value;
+// Cards by the time until they come back
+const memoryGroups = computed(() => {
+  const { levelCounts } = aggregatedMetrics.value;
   const total = props.vocabulary.length || 1;
 
   return [
     {
-      label: 'Box 0 (New/Due)',
-      count: leitnerCounts.box0,
-      percentage: Math.round((leitnerCounts.box0 / total) * 100)
+      label: 'New / learning',
+      count: levelCounts.box0,
+      percentage: Math.round((levelCounts.box0 / total) * 100)
     },
     {
-      label: 'Box 1 (1 Day)',
-      count: leitnerCounts.box1,
-      percentage: Math.round((leitnerCounts.box1 / total) * 100)
+      label: '1–2 days',
+      count: levelCounts.box1,
+      percentage: Math.round((levelCounts.box1 / total) * 100)
     },
     {
-      label: 'Box 2 (3 Days)',
-      count: leitnerCounts.box2,
-      percentage: Math.round((leitnerCounts.box2 / total) * 100)
+      label: '3–6 days',
+      count: levelCounts.box2,
+      percentage: Math.round((levelCounts.box2 / total) * 100)
     },
     {
-      label: 'Box 3 (7 Days)',
-      count: leitnerCounts.box3,
-      percentage: Math.round((leitnerCounts.box3 / total) * 100)
+      label: '1–2 weeks',
+      count: levelCounts.box3,
+      percentage: Math.round((levelCounts.box3 / total) * 100)
     },
     {
-      label: 'Box 4 (14 Days)',
-      count: leitnerCounts.box4,
-      percentage: Math.round((leitnerCounts.box4 / total) * 100)
+      label: '2–4 weeks',
+      count: levelCounts.box4,
+      percentage: Math.round((levelCounts.box4 / total) * 100)
     },
     {
-      label: 'Box 5 (Mastered)',
-      count: leitnerCounts.box5,
-      percentage: Math.round((leitnerCounts.box5 / total) * 100)
+      label: '1 month+ / mastered',
+      count: levelCounts.box5,
+      percentage: Math.round((levelCounts.box5 / total) * 100)
     }
   ];
 });
@@ -236,8 +236,8 @@ const totalPercentage = computed(() => {
       </div>
     </div>
 
-    <!-- Detailed Leitner Box 0-5 Distribution -->
-    <DashboardLeitnerBoxes :boxes="leitnerBoxes" />
+    <!-- Cards by the time until they come back -->
+    <DashboardMemoryStrength :groups="memoryGroups" />
 
     <!-- macOS System Settings Sync & Backup Panel -->
     <DashboardBackupSync

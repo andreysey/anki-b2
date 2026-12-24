@@ -26,6 +26,12 @@ describe('backup utility', () => {
     expect(parsed.srsData.w1.level).toBe(2);
   });
 
+  it('keeps the FSRS values of a card through export and import', () => {
+    const w1 = { level: 2, lastReview: 1000, stability: 4.2, difficulty: 5.1 };
+    const result = parseAndValidateBackup(exportBackupJson(new Set(), { w1 }));
+    expect(result.data?.srsData).toEqual({ w1 });
+  });
+
   it('validates and parses valid backup payload', () => {
     const validJson = JSON.stringify({
       version: 1,

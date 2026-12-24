@@ -13,8 +13,12 @@ export interface Word {
 }
 
 export interface SRSState {
+  /** 0 = not known yet, due now; 1–5 group cards by interval (see LEVEL_DAYS in srs.ts) */
   level: number;
   lastReview: number;
+  /** FSRS memory state; missing for cards last graded before FSRS */
+  stability?: number;
+  difficulty?: number;
 }
 
 export type StudyDirection = 'DE_TO_UA' | 'UA_TO_DE';

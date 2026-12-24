@@ -15,14 +15,20 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-const toSrsState = (value: unknown): SRSState | null => {
+const isWithin = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && value >= min && value <= max;
+
+/** A clean review state, or null when unreadable. FSRS values outside its limits are dropped. */
+export const toSrsState = (value: unknown): SRSState | null => {
   if (!isRecord(value)) return null;
-  const { level, lastReview } = value;
+  const { level, lastReview, stability, difficulty } = value;
   if (typeof level !== 'number' || typeof lastReview !== 'number') return null;
   if (!Number.isFinite(level) || !Number.isFinite(lastReview)) return null;
   return {
     level: Math.min(5, Math.max(0, Math.floor(level))),
-    lastReview: Math.max(0, Math.floor(lastReview))
+    lastReview: Math.max(0, Math.floor(lastReview)),
+    ...(isWithin(stability, 0.001, 36_500) &&
+      isWithin(difficulty, 1, 10) && { stability, difficulty })
   };
 };
 
@@ -51,7 +57,14 @@ export function migrateProgressKeys(masteredIds: unknown, srsData: unknown): Mig
       continue;
     }
     const raw = value as SRSState;
-    if (state.level !== raw.level || state.lastReview !== raw.lastReview) changed = true; // clamped
+    if (
+      state.level !== raw.level ||
+      state.lastReview !== raw.lastReview ||
+      state.stability !== raw.stability ||
+      state.difficulty !== raw.difficulty
+    ) {
+      changed = true; // clamped
+    }
     const next = normalizeItemKey(key);
     if (next !== key) changed = true;
     const existing = srs[next];

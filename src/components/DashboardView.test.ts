@@ -61,7 +61,7 @@ describe('DashboardView.vue', () => {
     expect(wrapper.text()).toContain('Theme 1');
   });
 
-  it('renders level breakdown and Leitner box distribution correctly', () => {
+  it('renders level breakdown and memory strength correctly', () => {
     const masteredIds = new Set<string>(['w1']);
     const srsData: Record<string, SRSState> = {
       w2: { level: 2, lastReview: Date.now() }
@@ -77,8 +77,8 @@ describe('DashboardView.vue', () => {
 
     expect(wrapper.text()).toContain('Level B1+ Progress');
     expect(wrapper.text()).toContain('Level B2 Progress');
-    expect(wrapper.text()).toContain('Leitner Box Distribution');
-    expect(wrapper.text()).toContain('Box 2 (3 Days)');
+    expect(wrapper.text()).toContain('Memory Strength');
+    expect(wrapper.text()).toContain('3–6 days');
   });
 
   it('handles empty vocabulary without crashing', () => {

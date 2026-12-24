@@ -22,7 +22,18 @@ describe('GradeButtons.vue', () => {
   it('uses the visible label as accessible name and explains the grade in the title', () => {
     const again = mount(GradeButtons).findAll('button')[0];
     expect(again.attributes('aria-label')).toBeUndefined();
-    expect(again.attributes('title')).toContain('reset card to level 0');
+    expect(again.attributes('title')).toContain('not remembered');
+  });
+
+  it('shows when the card comes back', () => {
+    const intervals = { again: 0, hard: 1, good: 11, easy: 66 };
+    const buttons = mount(GradeButtons, { props: { intervals } }).findAll('button');
+    expect(buttons.map((b) => b.text().match(/today|\d+ (days?|months)/)?.[0])).toEqual([
+      'today',
+      '1 day',
+      '11 days',
+      '2 months'
+    ]);
   });
 
   it('emits the rating', async () => {

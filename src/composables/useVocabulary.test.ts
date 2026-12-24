@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useVocabulary, getCardDueDate, SRS_INTERVALS_MS, tickDueClock } from './useVocabulary';
+import { useVocabulary, getCardDueDate, LEVEL_DAYS, tickDueClock } from './useVocabulary';
 import type { Word } from '../types';
 
 const mockWords: Word[] = [
@@ -134,12 +134,16 @@ describe('useVocabulary composable', () => {
     expect(vocab.studyStreak.value.streak).toBeGreaterThanOrEqual(1);
   });
 
-  it('calculates SRS card due date accurately according to Leitner intervals', () => {
+  it('calculates SRS card due date accurately for cards graded before FSRS', () => {
     const now = Date.now();
     expect(getCardDueDate(undefined)).toBe(0);
     expect(getCardDueDate({ level: 0, lastReview: now })).toBe(0);
-    expect(getCardDueDate({ level: 1, lastReview: now })).toBe(now + SRS_INTERVALS_MS[1]);
-    expect(getCardDueDate({ level: 3, lastReview: now })).toBe(now + SRS_INTERVALS_MS[3]);
+    const startOfDayIn = (days: number) => {
+      const date = new Date(now);
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime();
+    };
+    expect(getCardDueDate({ level: 1, lastReview: now })).toBe(startOfDayIn(LEVEL_DAYS[1]));
+    expect(getCardDueDate({ level: 3, lastReview: now })).toBe(startOfDayIn(LEVEL_DAYS[3]));
     expect(getCardDueDate({ level: NaN, lastReview: now })).toBe(0);
     expect(getCardDueDate({ level: 2, lastReview: NaN })).toBe(0);
     expect(getCardDueDate({ level: Infinity, lastReview: now })).toBe(0);
@@ -151,10 +155,10 @@ describe('useVocabulary composable', () => {
 
     const now = Date.now();
     // Card 1: Level 2, reviewed 4 days ago (OVERDUE by 1 day)
-    // Card 2: Level 1, reviewed 1 hour ago (NOT DUE for 23 hours)
+    // Card 2: Level 1, reviewed just now (NOT DUE until tomorrow)
     vocab.srsData.value = {
       '1': { level: 2, lastReview: now - 4 * 24 * 60 * 60 * 1000 },
-      '2': { level: 1, lastReview: now - 1 * 60 * 60 * 1000 }
+      '2': { level: 1, lastReview: now }
     };
 
     // Today's session holds only due cards; "all cards" keeps the rest after them
@@ -207,7 +211,7 @@ describe('useVocabulary composable', () => {
     vocab.updateSRS('easy');
     vocab.flushPendingSRS();
     savedSRS = JSON.parse(localStorage.getItem('anki_srs_v2') || '{}');
-    expect(savedSRS['1'].level).toBe(2);
+    expect(savedSRS['1'].level).toBe(1); // same day as "again": a short interval first
   });
 
   it('increments displayLimit when loadMore is called', () => {
@@ -276,7 +280,7 @@ describe('useVocabulary composable', () => {
       tickDueClock();
       expect(vocab.dueCardsCount.value).toBe(0);
 
-      vi.setSystemTime(start + SRS_INTERVALS_MS[1] + 1000);
+      vi.setSystemTime(start + LEVEL_DAYS[1] * 86_400_000 + 1000);
       // Without a tick the cached computed would still say 0
       expect(vocab.dueCardsCount.value).toBe(0);
       tickDueClock();

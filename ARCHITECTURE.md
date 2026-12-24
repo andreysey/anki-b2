@@ -79,7 +79,7 @@ sequenceDiagram
     participant LS as window.localStorage
 
     UI->>Vocab: updateSRS('good' | 'easy' | 'again' | 'hard')
-    Vocab->>Vocab: Transition Leitner interval & record streak
+    Vocab->>Vocab: Schedule with FSRS (utils/srs.ts) & record streak
     Note over Vocab: again (and hard on a new card) comes again later in the session
     Vocab->>Storage: saveSRS(debounced: 500ms)
     Storage->>LS: setItem('anki_srs_v2', serialized)
