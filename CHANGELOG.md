@@ -1,3 +1,10 @@
+## [1.70.1](https://github.com/andreysey/anki-b2/compare/v1.70.0...v1.70.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** update Vue, DOMPurify, Lucide and dev tools ([0e02f1c](https://github.com/andreysey/anki-b2/commit/0e02f1c9c8eeaaf67a866268443f1215e36e85d5))
+
 # [1.70.0](https://github.com/andreysey/anki-b2/compare/v1.69.3...v1.70.0) (2026-12-24)
 
 
