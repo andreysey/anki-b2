@@ -1,3 +1,10 @@
+## [1.65.1](https://github.com/andreysey/anki-b2/compare/v1.65.0...v1.65.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** bump the minor-and-patch group across 1 directory with 25 updates ([#16](https://github.com/andreysey/anki-b2/issues/16)) ([bf78fe8](https://github.com/andreysey/anki-b2/commit/bf78fe8540b08508cfff21c84aeaf4ac58d4d7d9))
+
 # [1.65.0](https://github.com/andreysey/anki-b2/compare/v1.64.17...v1.65.0) (2026-10-31)
 
 
