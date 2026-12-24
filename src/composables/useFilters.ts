@@ -1,6 +1,12 @@
 // Dictionary search and level/theme filters (shared module-level state).
-import { ref, computed, watch } from 'vue';
-import { normalizeGermanText, matchesSearchFilter, getItemKey } from '../utils/words';
+import { ref, shallowRef, computed, watch } from 'vue';
+import {
+  normalizeGermanText,
+  matchesSearchFilter,
+  getItemKey,
+  hasLevel,
+  plainText
+} from '../utils/words';
 import { useVocabularyData } from './useVocabularyData';
 import { useProgress } from './useProgress';
 import type { Word } from '../types';
@@ -24,7 +30,7 @@ export const currentFilterMatcher = (): ((item: Word) => boolean) => {
   const level = levelFilter.value;
   const thema = themaFilter.value;
   return (item) =>
-    (level === 'all' || item.level === level) &&
+    (level === 'all' || hasLevel(item, level)) &&
     (thema === 'all' || item.thema.toString() === thema) &&
     matchesSearchFilter(item, rawQuery, normalizedQuery);
 };
@@ -39,10 +45,38 @@ const filteredVocabulary = computed(() => {
   );
 });
 
+/** Word chosen in the command palette; counts until the search text changes. */
+const pickedWord = shallowRef<Word | null>(null);
+
+/** Shows one word in the dictionary, whatever the filters were. */
+const showWord = (word: Word) => {
+  levelFilter.value = 'all';
+  themaFilter.value = 'all';
+  search.value = plainText(word.german);
+  pickedWord.value = word;
+};
+
+/** The dictionary list: filtered words, plus a picked word that is mastered and so not in there. */
+const dictionaryWords = computed(() => {
+  const words = filteredVocabulary.value;
+  const picked = pickedWord.value;
+  const isPicked = picked && search.value === plainText(picked.german);
+  return isPicked && !words.includes(picked) ? [picked, ...words] : words;
+});
+
 const loadMore = () => {
   displayLimit.value += PAGE_SIZE;
 };
 
 export function useFilters() {
-  return { search, levelFilter, themaFilter, displayLimit, filteredVocabulary, loadMore };
+  return {
+    search,
+    levelFilter,
+    themaFilter,
+    displayLimit,
+    filteredVocabulary,
+    dictionaryWords,
+    showWord,
+    loadMore
+  };
 }

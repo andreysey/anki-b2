@@ -7,7 +7,8 @@ import type { Word } from '../types';
  */
 export const stripTags = (html: string): string => html.replace(/<[^>]*>?/g, '');
 
-const plainKeyText = (text: string): string => stripTags(text).replace(/\s+/g, ' ').trim();
+/** Text without markup and with single spaces. */
+export const plainText = (text: string): string => stripTags(text).replace(/\s+/g, ' ').trim();
 
 /**
  * Key under which a card's progress is saved: its id, or the plain German text + thema
@@ -21,7 +22,7 @@ export const getItemKey = (item: Word): string => {
   // Called for every card when filtering, sorting and counting: compute each key once
   let key = keyCache.get(item);
   if (key === undefined) {
-    key = `${plainKeyText(item.german)}-${item.thema}`;
+    key = `${plainText(item.german)}-${item.thema}`;
     keyCache.set(item, key);
   }
   return key;
@@ -33,7 +34,7 @@ export const getItemKey = (item: Word): string => {
  */
 export const normalizeItemKey = (key: string): string => {
   const match = key.match(/^([\s\S]*)-(\d+)$/);
-  return match ? `${plainKeyText(match[1] ?? '')}-${match[2]}` : plainKeyText(key);
+  return match ? `${plainText(match[1] ?? '')}-${match[2]}` : plainText(key);
 };
 
 /** Lowercase, ä→ae ö→oe ü→ue ß→ss, strip accents — "Prüfung" matches "pruefung". */
@@ -55,9 +56,16 @@ export const normalizeToSimpleAscii = (text: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ß/g, 'ss');
 
-/** Precomputed lowercase text in all three spellings, searched with `includes`. */
+/** Some words belong to both B1+ and B2. */
+export const hasLevel = (word: Word, level: string): boolean =>
+  word.level === level || !!word.levels?.includes(level);
+
+/** Precomputed lowercase text (without markup) in all three spellings, searched with `includes`. */
 export const buildSearchIndex = (word: Word): string => {
-  const raw = `${word.german} ${word.english} ${word.ukrainian}`.toLowerCase();
+  const german = plainText(word.german);
+  // "ein|stellen" is also found as "einstellen"
+  const joined = german.includes('|') ? ` ${german.replaceAll('|', '')}` : '';
+  const raw = `${german}${joined} ${word.english} ${word.ukrainian}`.toLowerCase();
   return `${raw} ${normalizeGermanText(raw)} ${normalizeToSimpleAscii(raw)}`;
 };
 

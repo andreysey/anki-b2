@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import VocabularyCardHeader from './VocabularyCardHeader.vue';
 import type { Word } from '../types';
@@ -48,5 +48,15 @@ describe('VocabularyCardHeader.vue', () => {
     expect(shareBtn.exists()).toBe(true);
     await shareBtn.trigger('click');
     // Button click triggers handleShare safely without unhandled exceptions
+  });
+
+  it('shares plain text without markup', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    const word = { ...mockWord, example: 'Das <b style="color: red">Haus</b> ist groß.' };
+    const wrapper = mount(VocabularyCardHeader, { props: { word } });
+    await wrapper.find('button[aria-label="Share word"]').trigger('click');
+    expect(share.mock.calls[0]?.[0].text).toContain('Example: Das Haus ist groß.');
+    Reflect.deleteProperty(navigator, 'share');
   });
 });

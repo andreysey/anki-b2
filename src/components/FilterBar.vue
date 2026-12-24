@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Search, X, List, GraduationCap, ChevronDown } from '@lucide/vue';
 import { getThemaLabel } from '../utils/thema';
+import { hasLevel } from '../utils/words';
 
 const props = defineProps<{
   vocabulary: Word[];
@@ -31,7 +32,7 @@ const themes = computed(() => {
   const relevantVocab =
     props.level === 'all'
       ? props.vocabulary
-      : props.vocabulary.filter((item) => item.level === props.level);
+      : props.vocabulary.filter((item) => hasLevel(item, props.level));
 
   return [...new Set(relevantVocab.map((item) => item.thema))].sort((a, b) => a - b);
 });

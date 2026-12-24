@@ -11,8 +11,8 @@ const { isUpdateReady, reload, dismiss } = useAppUpdate();
   <div role="status">
     <div
       v-if="isUpdateReady"
-      class="fixed top-3 inset-x-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-50 flex items-center gap-2 pl-4 pr-2 py-2 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-xl text-xs font-semibold"
       id="update-banner"
+      class="fixed top-3 inset-x-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-50 flex items-center gap-2 pl-4 pr-2 py-2 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-xl text-xs font-semibold"
       data-testid="update-banner"
     >
       <span>New version available</span>

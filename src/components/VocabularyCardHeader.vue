@@ -33,7 +33,7 @@ const handleShare = async () => {
   const cleanGerman = stripTags(props.word.german);
   const shareData = {
     title: `German B2: ${cleanGerman}`,
-    text: `${cleanGerman} - ${props.word.english} (${props.word.ukrainian})\n${props.word.example ? `Example: ${props.word.example}` : ''}`,
+    text: `${cleanGerman} - ${props.word.english} (${props.word.ukrainian})\n${props.word.example ? `Example: ${stripTags(props.word.example)}` : ''}`,
     url: typeof window !== 'undefined' ? window.location.href : undefined
   };
 

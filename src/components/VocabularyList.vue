@@ -10,6 +10,8 @@ import { notify } from '../utils/notify';
 defineProps<{
   vocabulary: Word[];
   displayLimit: number;
+  /** Mastered words are listed only when picked in the search palette */
+  masteredIds?: Set<string>;
 }>();
 
 const emit = defineEmits<{
@@ -64,7 +66,10 @@ const handleCopy = async (item: Word) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              title="Mark as Mastered"
+              :title="
+                masteredIds?.has(getItemKey(item)) ? 'Mastered: click to undo' : 'Mark as Mastered'
+              "
+              :aria-pressed="masteredIds?.has(getItemKey(item)) ?? false"
               class="rounded-full w-7 h-7 sm:w-8 sm:h-8 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/20 active:scale-95 transition-all cursor-pointer"
               @click.stop="emit('toggle-mastered', item)"
             >

@@ -46,7 +46,8 @@ const mainContentRef = ref<HTMLElement | null>(null);
 // Domain State from Composables
 const {
   vocabulary,
-  filteredVocabulary,
+  dictionaryWords,
+  showWord,
   studyList,
   search,
   levelFilter,
@@ -110,7 +111,7 @@ useCommandPaletteShortcut(isCommandPaletteOpen);
 usePersistOnFreeze();
 
 const handleSelectWordFromPalette = (word: Word) => {
-  search.value = word.german;
+  showWord(word);
   activeView.value = 'list';
 };
 
@@ -195,7 +196,7 @@ onUnmounted(() => {
           v-model:thema="themaFilter"
           :vocabulary="vocabulary"
           :total-count="vocabulary.length"
-          :filtered-count="filteredVocabulary.length"
+          :filtered-count="dictionaryWords.length"
           :is-study-mode="isStudyMode"
           @update:is-study-mode="activeView = $event ? 'study' : 'list'"
         />
@@ -250,7 +251,7 @@ onUnmounted(() => {
         <!-- Vocabulary List View -->
         <VocabularyList
           v-else
-          :vocabulary="filteredVocabulary"
+          :vocabulary="dictionaryWords"
           :display-limit="displayLimit"
           :mastered-ids="masteredIds"
           @toggle-mastered="toggleMastered"

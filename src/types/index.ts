@@ -1,5 +1,7 @@
 export interface Word {
   level: string;
+  /** Every level the word belongs to; `level` is the first one it appears in */
+  levels?: string[];
   thema: number;
   german: string;
   german_audio: string;
