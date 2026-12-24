@@ -128,6 +128,30 @@ describe('webllm utils', () => {
         expect.arrayContaining(['gemma-4-E2B-it-q4f16_1-MLC', 'Qwen3-4B-q4f16_1-MLC'])
       );
       expect(ids.some((id) => id.startsWith('LFM2.5'))).toBe(false);
+    });
+
+    it('recommends only the build that suits the GPU', async () => {
+      const recommendedFor = async (features: string[]) => {
+        Object.defineProperty(navigator, 'gpu', {
+          value: { requestAdapter: vi.fn().mockResolvedValue({ features: new Set(features) }) },
+          configurable: true
+        });
+        return (await getAvailableLocalModels()).filter((m) => m.recommended).map((m) => m.id);
+      };
+      expect(await recommendedFor(['shader-f16'])).toEqual([
+        'gemma-4-E2B-it-q4f16_1-MLC',
+        'Qwen3-4B-q4f16_1-MLC'
+      ]);
+      expect(await recommendedFor([])).toEqual(['gemma3-1b-it-q4f32_1-MLC']);
+    });
+
+    it('labels models by size', async () => {
+      const names = (await getAvailableLocalModels()).map((m) => m.name);
+      expect(names).toContain('Llama-3.2-1B-Instruct (Small · 32-bit)');
+    });
+
+    it('leaves out builds over the memory limit', async () => {
+      const ids = (await getAvailableLocalModels()).map((m) => m.id);
       expect(ids).not.toContain('gemma-4-E2B-it-q4f32_1-MLC');
       expect(ids).not.toContain('Qwen3-4B-q4f32_1-MLC');
     });

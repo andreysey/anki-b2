@@ -7,6 +7,8 @@ export interface LocalModelOption {
   name: string;
   vramMB: number;
   isCached?: boolean;
+  /** In the short list; the rest appears only with "Show all models" */
+  recommended?: boolean;
 }
 
 export const isWebGPUSupported = (): boolean => {

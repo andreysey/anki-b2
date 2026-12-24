@@ -68,6 +68,14 @@ export const stripThinking = (text: string): string =>
     .replace(/<think>[\s\S]*$/, '')
     .trimStart();
 
+// The short list, small to large. Qwen3 4B and Gemma 4 gave the best German in our tests.
+const RECOMMENDED_MODELS = ['gemma3-1b', 'Qwen3.5-0.8B', 'Qwen3.5-2B', 'gemma-4-E2B', 'Qwen3-4B'];
+
+/** Recommended models in the build that suits the GPU: f16 needs less memory, f32 runs anywhere. */
+const isRecommendedModel = (modelId: string, f16Supported: boolean): boolean =>
+  RECOMMENDED_MODELS.some((family) => modelId.startsWith(family)) &&
+  modelId.includes(f16Supported ? 'q4f16_1' : 'q4f32_1');
+
 // Dynamically fetch and filter modern, active compact models from web-llm registry
 export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => {
   try {
@@ -130,9 +138,9 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
           .replace(/-MLC$/, '')
           .replace(/-2512-BF16$/, '');
 
-        // Friendly label tag depending on VRAM / size
+        // Size label from the memory needed; says nothing about answer quality
         const vram = Math.round(m.vram_required_MB || 0);
-        const tag = vram <= 1100 ? 'Fast' : vram <= 2200 ? 'Balanced' : 'High Quality';
+        const tag = vram <= 1100 ? 'Small' : vram <= 2300 ? 'Medium' : 'Large';
 
         const isCached = await hasModelInCache(m.model_id).catch(() => false);
 
@@ -140,7 +148,8 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
           id: m.model_id,
           name: isF32 ? `${cleanName} (${tag} · 32-bit)` : `${cleanName} (${tag})`,
           vramMB: vram,
-          isCached
+          isCached,
+          recommended: isRecommendedModel(m.model_id, f16Supported)
         };
       })
     );
@@ -156,31 +165,32 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
     return [
       {
         id: 'Qwen3.5-0.8B-q4f32_1-MLC',
-        name: 'Qwen3.5-0.8B (Balanced · 32-bit)',
+        name: 'Qwen3.5-0.8B (Medium · 32-bit)',
         vramMB: 1894,
-        isCached: false
+        isCached: false,
+        recommended: true
       },
       {
         id: 'SmolLM2-360M-Instruct-q4f32_1-MLC',
-        name: 'SmolLM2-360M-Instruct (Fast · 32-bit)',
+        name: 'SmolLM2-360M-Instruct (Small · 32-bit)',
         vramMB: 580,
         isCached: false
       },
       {
         id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC',
-        name: 'Llama-3.2-1B-Instruct (Balanced · 32-bit)',
+        name: 'Llama-3.2-1B-Instruct (Medium · 32-bit)',
         vramMB: 1128,
         isCached: false
       },
       {
         id: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
-        name: 'Qwen2.5-0.5B-Instruct (Fast · 32-bit)',
+        name: 'Qwen2.5-0.5B-Instruct (Small · 32-bit)',
         vramMB: 1060,
         isCached: false
       },
       {
         id: 'SmolLM2-360M-Instruct-q4f16_1-MLC',
-        name: 'SmolLM2-360M-Instruct (Fast)',
+        name: 'SmolLM2-360M-Instruct (Small)',
         vramMB: 376,
         isCached: false
       }

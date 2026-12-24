@@ -48,7 +48,7 @@ enableAutoUnmount(afterEach);
 
 const MODELS = [
   { id: 'small-model', name: 'Small Model', vramMB: 300, isCached: true },
-  { id: 'big-model', name: 'Big Model', vramMB: 2000, isCached: false }
+  { id: 'big-model', name: 'Big Model', vramMB: 2000, isCached: false, recommended: true }
 ];
 
 const setWebGPU = (supported: boolean) => {
@@ -210,6 +210,27 @@ describe('AISettingsDialog.vue', () => {
       expect(options[0].text()).toContain('✓ [Downloaded] Small Model');
       expect(options[1].text()).not.toContain('Downloaded');
       expect(options[1].text()).toContain('2000');
+    });
+
+    it('lists other models only with "Show all", but keeps downloaded and selected ones', async () => {
+      vi.mocked(webllm.getAvailableLocalModels).mockResolvedValue([
+        ...MODELS,
+        { id: 'old-model', name: 'Old Model', vramMB: 900, isCached: false },
+        { id: 'other-model', name: 'Other Model', vramMB: 900, isCached: false }
+      ]);
+      const wrapper = await mountOpen();
+      const listed = () =>
+        wrapper.findAll('#localModelSelect option').map((o) => o.attributes('value'));
+
+      expect(listed()).toEqual(['small-model', 'big-model']);
+      expect(wrapper.text()).toContain('Show all models (4)');
+
+      await wrapper.find('#showAllModels').setValue(true);
+      expect(listed()).toEqual(['small-model', 'big-model', 'old-model', 'other-model']);
+
+      await wrapper.find('#localModelSelect').setValue('old-model');
+      await wrapper.find('#showAllModels').setValue(false);
+      expect(listed()).toEqual(['small-model', 'big-model', 'old-model']);
     });
 
     it('offers "Load" and "Delete" for a cached model', async () => {

@@ -18,6 +18,15 @@ import { getWebGPUHelp, LOCAL_AI_GUIDE_URL } from '../utils/webgpuHelp';
 const { isSettingsOpen } = useAIAssistantState();
 
 const availableModels = ref<LocalModelOption[]>([]);
+const showAllModels = ref(false);
+// Downloaded and selected models always stay visible, so they can be used or deleted
+const visibleModels = computed(() =>
+  showAllModels.value
+    ? availableModels.value
+    : availableModels.value.filter(
+        (m) => m.recommended || m.isCached || m.id === selectedLocalModel.value
+      )
+);
 const isCurrentModelCached = ref(false);
 // navigator.gpu can exist while no GPU adapter is available (common on Linux)
 const hasGPUAdapter = ref(true);
@@ -102,8 +111,8 @@ const modelActionButtonLabel = computed(() =>
     </div>
 
     <p class="text-[11px] text-slate-500 leading-relaxed">
-      Choose from dynamically available open-weights models. Run 100% locally and offline without
-      Chrome flags or API keys.
+      Runs on your graphics card, offline and without an API key. Larger models usually answer
+      better but need more graphics memory (VRAM).
     </p>
 
     <div
@@ -136,7 +145,7 @@ const modelActionButtonLabel = computed(() =>
           for="localModelSelect"
           class="text-[10.5px] font-semibold text-slate-600 dark:text-slate-400"
         >
-          Select Model (Auto-discovered):
+          Select Model:
         </label>
         <div class="relative">
           <select
@@ -147,7 +156,7 @@ const modelActionButtonLabel = computed(() =>
             @change="handleModelChange"
           >
             <option
-              v-for="model in availableModels"
+              v-for="model in visibleModels"
               :key="model.id"
               :value="model.id"
               class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 py-1"
@@ -162,6 +171,17 @@ const modelActionButtonLabel = computed(() =>
             <ChevronDown class="h-4 w-4" />
           </div>
         </div>
+        <label
+          class="flex items-center gap-2 self-start text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer"
+        >
+          <input
+            id="showAllModels"
+            v-model="showAllModels"
+            type="checkbox"
+            class="h-3.5 w-3.5 accent-primary-500 cursor-pointer"
+          />
+          Show all models ({{ availableModels.length }})
+        </label>
       </div>
 
       <!-- Loading Progress -->
