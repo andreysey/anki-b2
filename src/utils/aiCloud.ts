@@ -22,20 +22,17 @@ export const setCloudKey = (key: string): void => {
   safeStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, key.trim());
 };
 
-// High-quota models first: gemini-flash-lite-latest (15 RPM / 500 RPD)
-const DEFAULT_FALLBACK_MODELS = [
+// Used only when the live model list can't be fetched. High-quota models first:
+// gemini-flash-lite-latest (15 RPM / 500 RPD). Only models with a free tier; check shutdown dates
+// at https://ai.google.dev/gemini-api/docs/deprecations
+export const DEFAULT_FALLBACK_MODELS = [
   'gemini-flash-lite-latest',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-2.5-flash-lite',
-  'gemini-3.7-flash',
+  'gemini-3.8-flash',
   'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemini-3-flash',
-  'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'gemini-2.5-pro',
-  'gemini-1.5-flash-latest'
+  'gemini-3-flash-preview'
 ];
 
 const tierScore = (name: string): number => {

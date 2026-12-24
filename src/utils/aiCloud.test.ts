@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  DEFAULT_FALLBACK_MODELS,
   rankGeminiModels,
   askGemini,
   QUOTA_EXCEEDED_MESSAGE,
@@ -24,6 +25,10 @@ describe('rankGeminiModels', () => {
       'gemini-2.5-flash',
       'gemini-2.5-pro'
     ]);
+  });
+
+  it('keeps the built-in fallback list in ranking order', () => {
+    expect([...DEFAULT_FALLBACK_MODELS].sort(rankGeminiModels)).toEqual(DEFAULT_FALLBACK_MODELS);
   });
 });
 
