@@ -1,3 +1,10 @@
+## [1.69.3](https://github.com/andreysey/anki-b2/compare/v1.69.2...v1.69.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** never download a local model without asking ([4ed92c6](https://github.com/andreysey/anki-b2/commit/4ed92c6f0c12681b77235337c560e7a48a21f847))
+
 ## [1.69.2](https://github.com/andreysey/anki-b2/compare/v1.69.1...v1.69.2) (2026-12-24)
 
 
