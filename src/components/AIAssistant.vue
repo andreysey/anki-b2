@@ -50,11 +50,11 @@ onMounted(async () => {
   }
 });
 
-const hasLocalModel = computed(() => isModelReady.value || hasCachedLocalModel.value);
+const hasLocalModel = computed(
+  () => isModelReady.value || isModelLoading.value || hasCachedLocalModel.value
+);
 // No AI backend configured yet: show the setup hint
 const needsSetup = computed(() => !hasNano.value && !hasCloudKey.value && !hasLocalModel.value);
-// WebGPU alone is enough to try: the first request downloads the local model
-const canRequest = computed(() => !isLoading.value && (!needsSetup.value || isWebGPUSupported()));
 
 // A new word cancels the running request and clears the answer
 watch(
@@ -70,6 +70,8 @@ watch([isLoading, resultText], ([loading, text]) => {
 });
 
 const ask = (type: AIPromptType) => {
+  // Let the user choose: a local model is a large download, the cloud needs a key
+  if (needsSetup.value) return openSettings();
   emit('ai-active', true);
   return request.run(type, AI_PROMPTS[type](props.word));
 };
@@ -118,7 +120,7 @@ const loadingStatusText = computed(() => {
       <Button
         variant="outline"
         size="sm"
-        :disabled="!canRequest"
+        :disabled="isLoading"
         class="rounded-xl text-xs py-1.5 w-full justify-center"
         @click.stop="ask('grammar')"
       >
@@ -128,7 +130,7 @@ const loadingStatusText = computed(() => {
       <Button
         variant="outline"
         size="sm"
-        :disabled="!canRequest"
+        :disabled="isLoading"
         class="rounded-xl text-xs py-1.5 w-full justify-center"
         @click.stop="ask('dialogue')"
       >

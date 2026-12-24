@@ -43,7 +43,20 @@ describe('askGemini', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('stops at the first quota error instead of trying other models', async () => {
+  it('tries another model when one has reached its limit', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const answer = { candidates: [{ content: { parts: [{ text: 'Hallo' }] } }] };
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}) })
+      .mockResolvedValue({ ok: true, json: async () => answer }) as unknown as typeof fetch;
+
+    const res = await askGemini('quota-test-key', 'p', 'sys');
+    expect(res).toMatchObject({ success: true, text: 'Hallo', model: DEFAULT_FALLBACK_MODELS[1] });
+  });
+
+  it('gives up after three models have reached their limit', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = vi
       .fn()
@@ -54,7 +67,7 @@ describe('askGemini', () => {
 
     const res = await askGemini('quota-test-key', 'p', 'sys');
     expect(res).toEqual({ success: false, text: QUOTA_EXCEEDED_MESSAGE, source: 'none' });
-    expect(fetchMock).toHaveBeenCalledTimes(2); // list + one generateContent
+    expect(fetchMock).toHaveBeenCalledTimes(4); // list + three models
   });
 
   it.each([

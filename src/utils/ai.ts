@@ -3,8 +3,8 @@
 // the answer language.
 import { askNano } from './aiNano';
 import { askGemini, getCloudKey } from './aiCloud';
-import type { AIProgressCallback, AIServiceResponse } from './aiTypes';
-import { isModelReady, isWebGPUSupported, hasLocalModelFiles } from './webllmState';
+import { CANCELLED, type AIProgressCallback, type AIServiceResponse } from './aiTypes';
+import { isModelReady, isModelLoading, isWebGPUSupported, hasLocalModelFiles } from './webllmState';
 
 export type { AIServiceResponse, AISource, AIProgressCallback } from './aiTypes';
 export * from './aiNano';
@@ -29,23 +29,24 @@ const withLanguage = (text: string, language: string): string =>
   text.split(ANSWER_LANGUAGE).join(language);
 
 /**
- * Tries the local WebGPU model when it is ready, already downloaded, or the only option
- * (no cloud key). Returns null to fall through; `error` explains a failed attempt.
+ * Tries the local WebGPU model when it is loaded, loading or already downloaded. Never starts a
+ * download by itself: the models are 0.7 GB and more, so that is up to the user (AI settings).
+ * Returns null to fall through; `error` explains a failed attempt.
  */
 async function askLocalModel(
   prompt: string,
   systemInstruction: string | undefined,
-  hasCloudKey: boolean,
-  onProgress?: AIProgressCallback
+  onProgress?: AIProgressCallback,
+  signal?: AbortSignal
 ): Promise<{ response: AIServiceResponse | null; error: string }> {
   try {
     // Decide before importing ./webllm: it pulls in the 6 MB engine
-    const worthTrying = isModelReady.value || (await hasLocalModelFiles()) || !hasCloudKey;
-    if (!worthTrying || !isWebGPUSupported()) return { response: null, error: '' };
+    const isAvailable = isModelReady.value || isModelLoading.value || (await hasLocalModelFiles());
+    if (!isAvailable || !isWebGPUSupported()) return { response: null, error: '' };
     const { callWebLLM, selectedLocalModel } = await import('./webllm');
 
     try {
-      const text = await callWebLLM(prompt, systemInstruction, onProgress);
+      const text = await callWebLLM(prompt, systemInstruction, onProgress, signal);
       if (!text) return { response: null, error: '' };
       const modelName = selectedLocalModel.value.replace(/-q[0-9]f[0-9]+.*$/, '');
       return {
@@ -79,7 +80,8 @@ export const callAI = async (
 
   // 2. Local WebGPU model
   const cloudKey = getCloudKey();
-  const local = await askLocalModel(localPrompt, localSystem, Boolean(cloudKey), onProgress);
+  const local = await askLocalModel(localPrompt, localSystem, onProgress, signal);
+  if (signal?.aborted) return CANCELLED;
   if (local.response) return local.response;
 
   // 3. Cloud Gemini API

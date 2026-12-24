@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { hasLocalModelFiles } from './webllmState';
+import { DEFAULT_MODEL_F16, hasLocalModelFiles, setSelectedLocalModel } from './webllmState';
 
 const MODEL = 'gemma3-1b-it-q4f16_1-MLC';
 
@@ -25,6 +25,14 @@ describe('hasLocalModelFiles', () => {
     expect(await hasLocalModelFiles(MODEL)).toBe(false);
     stubCaches(null);
     expect(await hasLocalModelFiles(MODEL)).toBe(false);
+  });
+
+  it("finds a downloaded default model after a restart, but respects the user's choice", async () => {
+    localStorage.clear();
+    stubCaches([`https://huggingface.co/mlc-ai/${DEFAULT_MODEL_F16}/resolve/main/x.bin`]);
+    expect(await hasLocalModelFiles()).toBe(true);
+    setSelectedLocalModel('Qwen3-4B-q4f16_1-MLC'); // chosen, not downloaded
+    expect(await hasLocalModelFiles()).toBe(false);
   });
 
   it('is false when cache storage is unavailable or throws', async () => {

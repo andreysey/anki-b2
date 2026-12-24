@@ -41,6 +41,9 @@ const tierScore = (name: string): number => {
   if (name.includes('pro')) return 1;
   return 0;
 };
+/** These also offer generateContent, but don't answer with text. */
+const isTextModel = (name: string): boolean =>
+  !/image|tts|audio|live|robotics|computer-use/.test(name);
 const versionOf = (name: string): number => parseFloat(name.match(/\d+(\.\d+)?/)?.[0] || '0');
 
 /** flash-lite-latest first, then Flash Lite → Flash → Pro, newer versions first. */
@@ -70,6 +73,7 @@ export const getAvailableGeminiModels = async (
       const supported = (Array.isArray(data.models) ? data.models : [])
         .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
         .map((m) => m.name.replace(/^models\//, ''))
+        .filter(isTextModel)
         .sort(rankGeminiModels);
       if (supported.length) {
         cachedModels = supported;
@@ -84,6 +88,9 @@ export const getAvailableGeminiModels = async (
 };
 
 const failure = (text: string): AIServiceResponse => ({ success: false, text, source: 'none' });
+
+// Free limits are counted per model, so another one may still answer; but don't try them all
+const MAX_QUOTA_ERRORS = 3;
 
 /** Asks the Gemini API, trying candidate models until one answers. */
 export async function askGemini(
@@ -100,6 +107,7 @@ export async function askGemini(
 
   const text = systemInstruction ? `${systemInstruction}\n\nUser request: ${prompt}` : prompt;
   let lastError = '';
+  let quotaErrors = 0;
 
   for (const model of await getAvailableGeminiModels(key, signal)) {
     if (signal?.aborted) return CANCELLED;
@@ -114,9 +122,9 @@ export async function askGemini(
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         if (response.status === 429 || errData.error?.status === 'RESOURCE_EXHAUSTED') {
-          // The quota is per key, so other models won't help
           console.warn(`Gemini candidate model ${model} hit rate/quota limit (429)`);
-          return failure(QUOTA_EXCEEDED_MESSAGE);
+          if (++quotaErrors >= MAX_QUOTA_ERRORS) return failure(QUOTA_EXCEEDED_MESSAGE);
+          continue;
         }
         // A bad key fails the same way for every model: stop instead of trying them all
         const keyRejected =
@@ -144,5 +152,6 @@ export async function askGemini(
       console.warn(`Network attempt with ${model} failed:`, lastError);
     }
   }
+  if (quotaErrors) return failure(QUOTA_EXCEEDED_MESSAGE);
   return failure(`Error calling Gemini API: ${lastError}`);
 }

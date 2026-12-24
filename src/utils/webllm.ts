@@ -199,6 +199,7 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
 };
 
 let engineInstance: MLCEngineInterface | null = null;
+let pendingLoad: { modelId: string; engine: Promise<MLCEngineInterface> } | null = null;
 
 export const unloadCurrentEngine = async (): Promise<void> => {
   if (engineInstance) {
@@ -232,7 +233,19 @@ export const getWebLLMEngine = async (modelId?: string): Promise<MLCEngineInterf
   if (engineInstance && isModelReady.value) {
     return engineInstance;
   }
+  // Asked again while loading (settings and a card): share the load instead of starting a second
+  if (pendingLoad?.modelId === targetModel) return pendingLoad.engine;
 
+  const load = { modelId: targetModel, engine: loadEngine(targetModel) };
+  pendingLoad = load;
+  try {
+    return await load.engine;
+  } finally {
+    if (pendingLoad === load) pendingLoad = null;
+  }
+};
+
+const loadEngine = async (targetModel: string): Promise<MLCEngineInterface> => {
   isModelLoading.value = true;
   modelLoadingProgress.value = 0;
   modelLoadingText.value = `Initializing ${targetModel}...`;
@@ -310,10 +323,18 @@ export const deleteLocalModelFromCache = async (modelId?: string): Promise<void>
 export const callWebLLM = async (
   promptText: string,
   systemInstruction?: string,
-  onChunk?: (chunk: string, fullText: string) => void
+  onChunk?: (chunk: string, fullText: string) => void,
+  signal?: AbortSignal
 ): Promise<string> => {
   generationStatus.value = 'Preparing model engine...';
   const engine = await getWebLLMEngine();
+  if (signal?.aborted) {
+    generationStatus.value = '';
+    return '';
+  }
+  // Ends the answer early; the engine handles one at a time, so the next card would have to wait
+  const interrupt = () => void engine.interruptGenerate();
+  signal?.addEventListener('abort', interrupt, { once: true });
 
   const messages = [
     ...(systemInstruction ? [{ role: 'system' as const, content: systemInstruction }] : []),
@@ -362,6 +383,7 @@ export const callWebLLM = async (
       return stripThinking(reply.choices[0]?.message?.content || '');
     }
   } finally {
+    signal?.removeEventListener('abort', interrupt);
     isGenerating.value = false;
     generationStatus.value = '';
   }

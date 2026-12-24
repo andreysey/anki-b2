@@ -46,13 +46,17 @@ export const setSelectedLocalModel = (modelId: string): void => {
  * WebLLM keeps weights in Cache Storage "webllm/model" under URLs containing the model id
  * (https://huggingface.co/mlc-ai/<model-id>/resolve/main/…).
  */
-export const hasLocalModelFiles = async (
-  modelId: string = selectedLocalModel.value
-): Promise<boolean> => {
+export const hasLocalModelFiles = async (modelId?: string): Promise<boolean> => {
+  // The default depends on the GPU and is resolved only when the engine loads, so check both
+  const ids = modelId
+    ? [modelId]
+    : hasUserSelectedModel()
+      ? [selectedLocalModel.value]
+      : [selectedLocalModel.value, DEFAULT_MODEL_F16, DEFAULT_MODEL_F32];
   try {
     if (typeof caches === 'undefined' || !(await caches.has('webllm/model'))) return false;
     const keys = await (await caches.open('webllm/model')).keys();
-    return keys.some((request) => request.url.includes(`/${modelId}/`));
+    return keys.some((request) => ids.some((id) => request.url.includes(`/${id}/`)));
   } catch {
     return false;
   }

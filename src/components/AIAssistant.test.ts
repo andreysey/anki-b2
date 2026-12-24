@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import AIAssistant from './AIAssistant.vue';
 import type { Word } from '../types';
 import * as aiUtils from '../utils/ai';
+import { useAIAssistantState } from '../composables/useAIAssistantState';
 
 const mockWord: Word = {
   id: '1',
@@ -158,5 +159,22 @@ describe('AIAssistant.vue', () => {
 
     // Stale result should NOT be displayed
     expect(wrapper.text()).not.toContain('Stale grammar breakdown result');
+  });
+
+  it('opens the settings instead of downloading a model when nothing is set up', async () => {
+    vi.spyOn(aiUtils, 'checkOnDeviceSupport').mockResolvedValue(false);
+    vi.spyOn(aiUtils, 'getCloudKey').mockReturnValue('');
+    const callAISpy = vi.spyOn(aiUtils, 'callAI');
+    const { isSettingsOpen } = useAIAssistantState();
+    isSettingsOpen.value = false;
+
+    const wrapper = mount(AIAssistant, { props: { word: mockWord } });
+    await new Promise((r) => setTimeout(r, 20));
+    const btn = wrapper.findAll('button').find((b) => b.text().includes('Grammar Breakdown'));
+    await btn?.trigger('click');
+
+    expect(callAISpy).not.toHaveBeenCalled();
+    expect(isSettingsOpen.value).toBe(true);
+    isSettingsOpen.value = false;
   });
 });

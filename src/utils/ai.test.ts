@@ -8,6 +8,8 @@ import {
   ON_DEVICE_LANGUAGES,
   ANSWER_LANGUAGE
 } from './ai';
+import * as webllm from './webllm';
+import { isModelReady } from './webllmState';
 import { mockLanguageModel, clearLanguageModel } from '../test-utils/fixtures';
 
 describe('ai utils', () => {
@@ -58,7 +60,8 @@ describe('ai utils', () => {
         models: [
           { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
           { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
-          { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] }
+          { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-3-flash-image', supportedGenerationMethods: ['generateContent'] }
         ]
       };
 
@@ -71,6 +74,7 @@ describe('ai utils', () => {
       expect(models).toContain('gemini-2.5-flash');
       expect(models).toContain('gemini-2.0-flash');
       expect(models).not.toContain('text-embedding-004');
+      expect(models).not.toContain('gemini-3-flash-image');
     });
   });
 
@@ -80,6 +84,18 @@ describe('ai utils', () => {
       expect(res.success).toBe(false);
       expect(res.source).toBe('none');
       expect(res.text).toContain('API key');
+    });
+
+    it('never starts a model download by itself', async () => {
+      Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true });
+      const callWebLLM = vi.spyOn(webllm, 'callWebLLM').mockResolvedValue('answer');
+      expect((await callAI('Explain')).source).toBe('none');
+      expect(callWebLLM).not.toHaveBeenCalled();
+
+      isModelReady.value = true;
+      expect((await callAI('Explain')).source).toBe('webllm');
+      isModelReady.value = false;
+      Reflect.deleteProperty(navigator, 'gpu');
     });
 
     it('calls cloud API successfully when key is set', async () => {
@@ -130,7 +146,7 @@ describe('ai utils', () => {
       globalThis.fetch = vi
         .fn()
         .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) } as Response)
-        .mockResolvedValueOnce(error429Response as Response);
+        .mockResolvedValue(error429Response as Response);
 
       const res = await callAI('Explain word');
       expect(res.success).toBe(false);

@@ -37,6 +37,7 @@ vi.mock('@mlc-ai/web-llm', () => {
       return true;
     }
     unload = vi.fn().mockResolvedValue(undefined);
+    interruptGenerate = vi.fn();
     chat = {
       completions: {
         create: vi.fn().mockImplementation(async (params: any) => {
@@ -214,6 +215,37 @@ describe('webllm utils', () => {
       expect(response).toBe('chunk 1 chunk 2');
       expect(onChunk).toHaveBeenCalledTimes(2);
       expect(isGenerating.value).toBe(false);
+    });
+  });
+
+  describe('cancelling and sharing', () => {
+    beforeEach(() => setSelectedLocalModel('Llama-3.2-1B-Instruct-q4f32_1-MLC'));
+
+    it('stops the engine when the request is cancelled, but not after it finished', async () => {
+      const engine = await getWebLLMEngine();
+      const interrupt = vi.mocked(engine.interruptGenerate);
+      interrupt.mockClear();
+      const running = new AbortController();
+      await callWebLLM('Erkläre', undefined, () => running.abort(), running.signal);
+      expect(interrupt).toHaveBeenCalledOnce();
+
+      const finished = new AbortController();
+      await callWebLLM('Erkläre', undefined, undefined, finished.signal);
+      finished.abort();
+      expect(interrupt).toHaveBeenCalledOnce();
+    });
+
+    it('does not generate when cancelled while the model was loading', async () => {
+      const engine = await getWebLLMEngine();
+      const create = vi.mocked(engine.chat.completions.create);
+      create.mockClear();
+      expect(await callWebLLM('Erkläre', undefined, undefined, AbortSignal.abort())).toBe('');
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('loads a model once when it is requested twice at the same time', async () => {
+      const [a, b] = await Promise.all([getWebLLMEngine(), getWebLLMEngine()]);
+      expect(a).toBe(b);
     });
   });
 

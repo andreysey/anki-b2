@@ -79,8 +79,10 @@ can take seconds, users switch words quickly, and cloud quotas fluctuate.
 ### Decision
 1. **Cascade** (`callAI`): Chrome built-in Gemini Nano (Prompt API, global `LanguageModel`, used
    only when already downloaded) → local WebLLM model via WebGPU (`src/utils/webllm.ts`; defaults:
-   Gemma 3 1B on f16 GPUs, Qwen3.5 0.8B otherwise; Qwen3 "thinking" disabled) → cloud Gemini API
-   with the user's key (`gemini-flash-lite-latest` first, then other models from the API list).
+   Gemma 3 1B on f16 GPUs, Qwen3.5 0.8B otherwise; Qwen3 "thinking" disabled; never downloaded
+   without the user choosing it in the settings) → cloud Gemini API
+   with the user's key (`gemini-flash-lite-latest` first, then other models from the API list;
+   free limits are per model, so up to three are tried on a quota error).
 2. **Answer language**: prompts contain the `ANSWER_LANGUAGE` placeholder; on-device models answer
    in English (small models write it much better; Nano has no Ukrainian), the cloud in Ukrainian.
 3. **Security & Injection Protection**:
