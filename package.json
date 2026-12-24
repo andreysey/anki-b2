@@ -1,7 +1,7 @@
 {
   "name": "anki-b2",
   "private": true,
-  "version": "1.66.0",
+  "version": "1.66.1",
   "engines": {
     "node": ">=26.13.0"
   },

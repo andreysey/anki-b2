@@ -1,3 +1,10 @@
+## [1.66.1](https://github.com/andreysey/anki-b2/compare/v1.66.0...v1.66.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** keep browsers from autofilling a password as the API key ([0bde143](https://github.com/andreysey/anki-b2/commit/0bde143e04f4a02122f4612ccfb06f9f19f3301b))
+
 # [1.66.0](https://github.com/andreysey/anki-b2/compare/v1.65.1...v1.66.0) (2026-12-24)
 
 
