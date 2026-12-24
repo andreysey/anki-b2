@@ -1,3 +1,10 @@
+# [1.69.0](https://github.com/andreysey/anki-b2/compare/v1.68.0...v1.69.0) (2026-12-24)
+
+
+### Features
+
+* **study:** wider card on large screens ([94a1f93](https://github.com/andreysey/anki-b2/commit/94a1f931ba91cb7d26493b58a813f9b3798030b0))
+
 # [1.68.0](https://github.com/andreysey/anki-b2/compare/v1.67.0...v1.68.0) (2026-12-24)
 
 
