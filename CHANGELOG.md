@@ -1,3 +1,10 @@
+# [1.68.0](https://github.com/andreysey/anki-b2/compare/v1.67.0...v1.68.0) (2026-12-24)
+
+
+### Features
+
+* **pwa:** tell users when a new version is ready ([f2ffe1e](https://github.com/andreysey/anki-b2/commit/f2ffe1e347792db7f2e5a4a551e55f8134f73046))
+
 # [1.67.0](https://github.com/andreysey/anki-b2/compare/v1.66.1...v1.67.0) (2026-12-24)
 
 
