@@ -61,7 +61,12 @@ vi.mock('@mlc-ai/web-llm', () => {
         { model_id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC', vram_required_MB: 1100 },
         { model_id: 'TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC', vram_required_MB: 800 }, // legacy
         { model_id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', vram_required_MB: 500 },
-        { model_id: 'gemma3-1b-it-q4f32_1-MLC', vram_required_MB: 1200 }
+        { model_id: 'gemma3-1b-it-q4f32_1-MLC', vram_required_MB: 1200 },
+        { model_id: 'gemma-4-E2B-it-q4f16_1-MLC', vram_required_MB: 3387 },
+        { model_id: 'gemma-4-E2B-it-q4f32_1-MLC', vram_required_MB: 3863 }, // too large
+        { model_id: 'LFM2.5-1.2B-Instruct-q4f16_1-MLC', vram_required_MB: 1001 }, // poor German
+        { model_id: 'Qwen3-4B-q4f16_1-MLC', vram_required_MB: 3432 },
+        { model_id: 'Qwen3-4B-q4f32_1-MLC', vram_required_MB: 4328 } // too large
       ]
     },
     hasModelInCache: vi.fn(async (id: string) => id.includes('cached')),
@@ -109,6 +114,22 @@ describe('webllm utils', () => {
       expect(models.some((m) => m.id.includes('TinyLlama'))).toBe(false);
       // Llama 3.2 should be included
       expect(models.some((m) => m.id.includes('Llama-3.2'))).toBe(true);
+    });
+
+    it('offers the newer multilingual models but not builds over the memory limit', async () => {
+      Object.defineProperty(navigator, 'gpu', {
+        value: {
+          requestAdapter: vi.fn().mockResolvedValue({ features: new Set(['shader-f16']) })
+        },
+        configurable: true
+      });
+      const ids = (await getAvailableLocalModels()).map((m) => m.id);
+      expect(ids).toEqual(
+        expect.arrayContaining(['gemma-4-E2B-it-q4f16_1-MLC', 'Qwen3-4B-q4f16_1-MLC'])
+      );
+      expect(ids.some((id) => id.startsWith('LFM2.5'))).toBe(false);
+      expect(ids).not.toContain('gemma-4-E2B-it-q4f32_1-MLC');
+      expect(ids).not.toContain('Qwen3-4B-q4f32_1-MLC');
     });
   });
 

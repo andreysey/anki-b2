@@ -93,7 +93,8 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
         id.includes('Math') ||
         id.includes('-1k');
 
-      // Only modern stable lightweight architectures (excluding experimental broken wasm binaries)
+      // Only modern stable lightweight architectures (excluding experimental broken wasm binaries).
+      // Tested and left out: LFM2.5 350M / 1.2B (wrong German grammar explanations).
       const isModern =
         id.startsWith('Llama-3.2-1B') ||
         id.startsWith('Llama-3.2-3B') ||
@@ -102,10 +103,12 @@ export const getAvailableLocalModels = async (): Promise<LocalModelOption[]> => 
         id.startsWith('Qwen2.5-3B') ||
         id.startsWith('Qwen3-0.6B') ||
         id.startsWith('Qwen3-1.7B') ||
+        id.startsWith('Qwen3-4B') ||
         id.startsWith('Qwen3.5-0.8B') ||
         id.startsWith('Qwen3.5-2B') ||
         id.startsWith('gemma-2-2b') ||
         id.startsWith('gemma3-1b') ||
+        id.startsWith('gemma-4-E2B') ||
         id.startsWith('Ministral-3-3B-Instruct') ||
         id.startsWith('Phi-4-mini') ||
         id.startsWith('SmolLM2-360M') ||
