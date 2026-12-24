@@ -77,6 +77,30 @@ The first start downloads the model once (about 0.7–1.9 GB). After that it loa
 
 Desktop Chrome can also provide its own on-device model. The app uses it automatically when Chrome has already downloaded it. For websites this API is still rolling out, so most users will see the WebGPU model instead. Requirements: [Chrome Prompt API docs](https://developer.chrome.com/docs/ai/prompt-api).
 
+The app never starts this download itself (about 4 GB). To start it, open the app, click anywhere on the page, then run this in the DevTools console (**F12** → **Console**) and keep the tab open:
+
+```js
+await LanguageModel.create();
+```
+
+Reload the app when it finishes: **AI Coach** should show **Gemini Nano**.
+
+#### Linux Flatpak: "Update error"
+
+If the download never starts and `chrome://components` shows **Update error** next to a component with `nano` in its name, the likely cause is temporary space: Flatpak Chrome downloads to `/tmp`, which is kept in memory and can be too small for the model. Start Chrome once with a temporary folder on disk:
+
+1. Quit Chrome completely, including installed web apps. `flatpak ps` must not list `com.google.Chrome`; if it still does, run `flatpak kill com.google.Chrome` (unsaved text in Chrome is lost).
+2. Start Chrome with this command. Setting `TMPDIR` alone is not enough, because Chrome's Flatpak launcher resets it to `/tmp`:
+
+   ```bash
+   flatpak run --env=TMPDIR=$HOME/.var/app/com.google.Chrome/cache/tmp \
+     --command=zypak-wrapper com.google.Chrome /app/extra/chrome \
+     --disable-features=WebAssemblyTrapHandler,DesktopPWAsRunOnOsLogin
+   ```
+
+3. Run `await LanguageModel.create()` again as described above. If nothing downloads, click **Check for update** next to the `nano` component in `chrome://components`.
+4. When its version is no longer `0.0.0.0`, quit Chrome and open it normally. The model stays installed.
+
 ---
 
 ## [Українська]
@@ -149,3 +173,27 @@ Desktop Chrome can also provide its own on-device model. The app uses it automat
 ### Вбудований AI Chrome (Gemini Nano)
 
 Chrome на комп'ютері може надавати власну модель на пристрої. Застосунок використовує її автоматично, якщо Chrome уже завантажив модель. Для сайтів цей API ще розгортається, тож більшість користувачів бачитимуть модель WebGPU. Вимоги: [документація Chrome Prompt API](https://developer.chrome.com/docs/ai/prompt-api).
+
+Застосунок ніколи не починає це завантаження сам (приблизно 4 ГБ). Щоб почати його, відкрийте застосунок, клацніть будь-де на сторінці, виконайте в консолі DevTools (**F12** → **Console**) цю команду й не закривайте вкладку:
+
+```js
+await LanguageModel.create();
+```
+
+Після завершення оновіть сторінку: біля **AI Coach** має з'явитися **Gemini Nano**.
+
+#### Linux Flatpak: «Update error»
+
+Якщо завантаження не починається, а `chrome://components` показує **Update error** біля компонента з `nano` у назві, імовірна причина — брак тимчасового місця: Chrome із Flatpak завантажує файли в `/tmp`, який міститься в оперативній пам'яті й може бути замалим для моделі. Один раз запустіть Chrome із тимчасовою папкою на диску:
+
+1. Повністю закрийте Chrome разом зі встановленими вебзастосунками. У списку `flatpak ps` не має бути `com.google.Chrome`; якщо він там лишився, виконайте `flatpak kill com.google.Chrome` (незбережений текст у Chrome буде втрачено).
+2. Запустіть Chrome цією командою. Просто задати `TMPDIR` недостатньо, бо засіб запуску Chrome у Flatpak повертає значення `/tmp`:
+
+   ```bash
+   flatpak run --env=TMPDIR=$HOME/.var/app/com.google.Chrome/cache/tmp \
+     --command=zypak-wrapper com.google.Chrome /app/extra/chrome \
+     --disable-features=WebAssemblyTrapHandler,DesktopPWAsRunOnOsLogin
+   ```
+
+3. Знову виконайте `await LanguageModel.create()`, як описано вище. Якщо нічого не завантажується, натисніть **Check for update** біля компонента `nano` в `chrome://components`.
+4. Коли версія вже не `0.0.0.0`, закрийте Chrome і відкрийте його звичайним способом. Модель залишиться встановленою.
