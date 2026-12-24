@@ -1,3 +1,16 @@
+# [1.66.0](https://github.com/andreysey/anki-b2/compare/v1.65.1...v1.66.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** allow local model downloads from Hugging Face's new CDN ([740cab0](https://github.com/andreysey/anki-b2/commit/740cab02d689a7fbc1bfb3c69182e269f10f01c4))
+* **ai:** refresh the fallback list of Gemini models ([7db12d1](https://github.com/andreysey/anki-b2/commit/7db12d1240c4bfa0855a22f7df24d4c1aa5737b2))
+
+
+### Features
+
+* **ai:** offer Qwen3 4B and Gemma 4 E2B as local models ([bf66ace](https://github.com/andreysey/anki-b2/commit/bf66ace11a5bfdd0e031ecc0b7a146c3bc407075))
+
 ## [1.65.1](https://github.com/andreysey/anki-b2/compare/v1.65.0...v1.65.1) (2026-12-24)
 
 
