@@ -1,3 +1,11 @@
+## [1.69.2](https://github.com/andreysey/anki-b2/compare/v1.69.1...v1.69.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **search:** find words with their article and leave out markup ([c7859b5](https://github.com/andreysey/anki-b2/commit/c7859b548cbea5e756b13f03f8998d7495051223))
+* **study:** mastering cards and keyboard shortcuts ([0feb064](https://github.com/andreysey/anki-b2/commit/0feb064d6d9bd680d291c07386a3297c79956794))
+
 ## [1.69.1](https://github.com/andreysey/anki-b2/compare/v1.69.0...v1.69.1) (2026-12-24)
 
 
