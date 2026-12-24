@@ -1,3 +1,10 @@
+# [1.71.0](https://github.com/andreysey/anki-b2/compare/v1.70.1...v1.71.0) (2026-12-24)
+
+
+### Features
+
+* **study:** schedule reviews with FSRS ([3b7d322](https://github.com/andreysey/anki-b2/commit/3b7d32201f602e4da48539328a4d7ee8b42b8a76))
+
 ## [1.70.1](https://github.com/andreysey/anki-b2/compare/v1.70.0...v1.70.1) (2026-12-24)
 
 
