@@ -111,6 +111,13 @@ describe('AISettingsDialog.vue', () => {
     expect(aiState.hasCloudKey.value).toBe(false);
   });
 
+  it('keeps browsers from autofilling a saved password into the key field', () => {
+    useAIAssistantState().openSettings();
+    const input = mount(AISettingsDialog).find('#apiKeyInput');
+    expect(input.attributes('type')).toBe('password');
+    expect(input.attributes('autocomplete')).toBe('new-password');
+  });
+
   it('discards unsaved key edits when reopened', async () => {
     const aiState = useAIAssistantState();
     aiState.openSettings();

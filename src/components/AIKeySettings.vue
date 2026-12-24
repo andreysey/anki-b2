@@ -33,12 +33,18 @@ const handleRemove = () => {
     >
       Gemini Cloud API Key
     </label>
+    <!-- "new-password" stops browsers from autofilling a saved password (they ignore "off" here),
+         which would then be sent to Google as the API key; data-* covers password managers -->
     <div class="flex flex-col @xs:flex-row gap-2">
       <Input
         id="apiKeyInput"
         v-model="localKey"
         placeholder="Paste AI Studio API Key..."
         type="password"
+        autocomplete="new-password"
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
         class="flex-1"
       />
       <div class="flex gap-2 shrink-0">
