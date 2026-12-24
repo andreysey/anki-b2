@@ -1,6 +1,6 @@
 // Learning progress: mastered words, SRS state, daily streak — and its persistence
 // (shared module-level state).
-import { ref, computed } from 'vue';
+import { ref, computed, toRaw } from 'vue';
 import type { SRSState } from '../types';
 import { safeStorage } from '../utils/storage';
 import { STORAGE_KEYS } from '../constants/storage';
@@ -28,7 +28,7 @@ if (stored.changed) {
   safeStorage.setItem(STORAGE_KEYS.MASTERED_WORDS, stored.masteredIds);
   safeStorage.setItem(STORAGE_KEYS.SRS_DATA, stored.srsData);
 }
-const studyStreak = ref<StudyStreakData>(
+const loadStreak = (): StudyStreakData =>
   safeStorage.getItem<StudyStreakData>(
     STORAGE_KEYS.STUDY_STREAK,
     { lastDate: '', streak: 0 },
@@ -37,8 +37,8 @@ const studyStreak = ref<StudyStreakData>(
       typeof v === 'object' &&
       typeof (v as StudyStreakData).lastDate === 'string' &&
       Number.isFinite((v as StudyStreakData).streak)
-  )
-);
+  );
+const studyStreak = ref<StudyStreakData>(loadStreak());
 const sessionReviewedCount = ref(0);
 
 // "Now" for due-card counting. A computed calling Date.now() never re-runs as time passes,
@@ -46,6 +46,45 @@ const sessionReviewedCount = ref(0);
 const dueClock = ref(Date.now());
 export const tickDueClock = (): void => {
   dueClock.value = Date.now();
+};
+
+// ── Several tabs ─────────────────────────────────────────────────────────────
+// Every tab has its own copy of the progress, and a tab left open for days has an old one. So
+// never write that copy as it is: merge it with what other tabs saved, and take over their changes.
+
+/** Our reviews plus those saved by other tabs; for each card the more recent review wins. */
+const mergeWithStoredSRS = () =>
+  mergeProgress(
+    { masteredIds: [], srsData: toRaw(srsData.value) },
+    [],
+    safeStorage.getItem<unknown>(STORAGE_KEYS.SRS_DATA, {})
+  );
+
+const writeSRS = () => safeStorage.setItem(STORAGE_KEYS.SRS_DATA, mergeWithStoredSRS().srsData);
+
+/** Mastered words can also be un-mastered, so the saved list replaces ours instead of merging. */
+const syncMastered = () => {
+  const saved = safeStorage.getItem<unknown>(STORAGE_KEYS.MASTERED_WORDS, null);
+  if (!Array.isArray(saved)) return; // nothing saved (yet): keep ours
+  const { masteredIds: ids } = migrateProgressKeys(saved, {});
+  const current = masteredIds.value;
+  if (ids.length !== current.size || ids.some((id) => !current.has(id))) {
+    masteredIds.value = new Set<string>(ids);
+  }
+};
+
+const syncStreak = () => {
+  const saved = loadStreak();
+  if (saved.lastDate > studyStreak.value.lastDate) studyStreak.value = saved;
+};
+
+/** Takes over progress saved by other tabs. Leaves the state alone when there is nothing new. */
+const syncFromStorage = () => {
+  const { srsData: merged, summary } = mergeWithStoredSRS();
+  // A new object rebuilds the study session, so cards reviewed in another tab don't come again
+  if (summary.added || summary.updated) srsData.value = merged;
+  syncMastered();
+  syncStreak();
 };
 
 // ── Persistence ──────────────────────────────────────────────────────────────
@@ -56,7 +95,7 @@ export const flushPendingSRS = (): void => {
     clearTimeout(saveSRSTimeout);
     saveSRSTimeout = null;
   }
-  safeStorage.setItem(STORAGE_KEYS.SRS_DATA, srsData.value);
+  writeSRS();
 };
 
 /** Debounced save while grading quickly; `immediate` writes right away. */
@@ -68,7 +107,7 @@ export const saveSRS = (immediate = false): void => {
   if (saveSRSTimeout !== null) clearTimeout(saveSRSTimeout);
   saveSRSTimeout = setTimeout(() => {
     saveSRSTimeout = null;
-    safeStorage.setItem(STORAGE_KEYS.SRS_DATA, srsData.value);
+    writeSRS();
   }, SRS_SAVE_DEBOUNCE_MS);
 };
 
@@ -77,7 +116,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', flushPendingSRS);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushPendingSRS();
+    else syncFromStorage(); // phones may freeze background tabs, which then miss storage events
   });
+  // Fires only in the other tabs, not in the one that saved
+  window.addEventListener('storage', syncFromStorage);
 }
 
 const saveMastered = () =>
@@ -88,6 +130,7 @@ const saveMastered = () =>
 const recordStudyActivity = () => {
   const now = new Date();
   const today = toLocalDateString(now);
+  syncStreak();
   const current = studyStreak.value;
   if (current.lastDate === today) return; // Already recorded activity today
 
@@ -110,13 +153,16 @@ const recordReview = (key: string, rating: Rating) => {
 };
 
 const toggleMasteredKey = (key: string) => {
-  if (masteredIds.value.has(key)) masteredIds.value.delete(key);
+  const wasMastered = masteredIds.value.has(key); // what the user sees, before syncing
+  syncMastered();
+  if (wasMastered) masteredIds.value.delete(key);
   else masteredIds.value.add(key);
   saveMastered();
 };
 
 /** Merges a backup into the current progress; for each card the more recent review wins. */
 const restoreProgress = (newMasteredIds: string[], newSrsData: Record<string, SRSState>) => {
+  syncFromStorage();
   const merged = mergeProgress(
     { masteredIds: masteredIds.value, srsData: srsData.value },
     newMasteredIds,

@@ -67,6 +67,33 @@ const loadDaily = (): DailyStudy => {
 const daily = ref<DailyStudy>(loadDaily());
 const saveDaily = () => safeStorage.setItem(STORAGE_KEYS.DAILY_STUDY, daily.value);
 
+/** Counts from other tabs: the higher ones are newer, as they only grow during a day. */
+const mergeDaily = (): DailyStudy => {
+  const mine = toRaw(daily.value);
+  const saved = loadDaily();
+  if (mine.date !== saved.date) return saved; // ours is from an earlier day
+  return {
+    date: mine.date,
+    newSeen: Math.max(mine.newSeen, saved.newSeen),
+    extraNew: Math.max(mine.extraNew, saved.extraNew)
+  };
+};
+
+const syncDaily = () => {
+  const merged = mergeDaily();
+  const mine = toRaw(daily.value);
+  if (merged.newSeen !== mine.newSeen || merged.extraNew !== mine.extraNew) daily.value = merged;
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEYS.DAILY_STUDY) syncDaily();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncDaily();
+  });
+}
+
 /** Starts a new day's session if the date changed (the app may stay open overnight). */
 const rolloverDay = () => {
   if (daily.value.date !== today()) daily.value = freshDay();
@@ -143,7 +170,7 @@ const updateSRS = (rating: Rating) => {
   if (!(key in srsData.value)) {
     // First review ever: counts towards today's new cards (untracked, the session stays as is)
     rolloverDay();
-    toRaw(daily.value).newSeen++;
+    toRaw(daily.value).newSeen = mergeDaily().newSeen + 1;
     saveDaily();
   }
   recordReview(key, rating);
@@ -158,6 +185,7 @@ const updateSRS = (rating: Rating) => {
 /** "+10 more new": extends today's session with new cards. */
 const addNewCards = (count = NEW_CARDS_PER_DAY) => {
   rolloverDay();
+  syncDaily();
   daily.value.extraNew += count;
   saveDaily();
   sessionMode.value = 'daily';
